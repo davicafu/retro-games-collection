@@ -1,0 +1,191 @@
+// Package catalog is the collection's list of games: what each one is
+// called, how it is played and how it starts. The terminal shell and the
+// web app both read it, so a game is added in one place.
+package catalog
+
+import (
+	"context"
+	"math/rand"
+	"strings"
+	"time"
+
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/botnet"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/breach"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/debris"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/defrag"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/drone"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/hack"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/leak"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/packet"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/rack"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/runner"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/snake"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/sokoban"
+)
+
+// Launch is what a game starts with: its high score table and, for a saved
+// game, its slot and whether to continue the saved run.
+type Launch struct {
+	Board  records.Board
+	Save   records.Slot
+	Resume bool
+}
+
+// Starter runs a game until it ends or ctx is cancelled.
+type Starter func(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error
+
+// Game describes a playable game.
+type Game struct {
+	Name string
+	// Like names the classic the game is inspired by, shown next to its
+	// name so a menu says what each game plays like; empty when the name
+	// already says it.
+	Like        string
+	Description string
+	Controls    string // game-specific keys shown while playing
+	// Typing marks a game that takes typed text: q is a letter there, so
+	// its hint offers ctrl+c to quit instead.
+	Typing bool
+	// Saved marks the game whose run is saved between plays.
+	Saved bool
+	Start Starter
+}
+
+// Key names the game in the records files.
+func (g Game) Key() string { return strings.ToLower(g.Name) }
+
+// Games is the collection in menu order. Each call returns a new slice.
+func Games() []Game {
+	return []Game{
+		{Name: "Snake", Description: "Navigate, eat, survive", Controls: "[arrows/WASD] move", Start: runSnakeGame},
+		{Name: "Sokoban", Description: "Push boxes to their targets", Controls: "[arrows/WASD] move", Start: runSokobanGame},
+		{Name: "Runner", Like: "Chrome Dino", Description: "Jump, duck, keep running", Controls: "[↑/W/space] jump  [↓/S] duck", Start: runRunnerGame},
+		{Name: "Drone", Like: "Flappy Bird", Description: "Fly between the antennas", Controls: "[↑/W/space] thrust", Start: runDroneGame},
+		{Name: "Breach", Like: "Breakout", Description: "Infect your way through the firewall", Controls: "[←→/AD] move  [↑/W/space] launch", Start: runBreachGame},
+		{Name: "Botnet", Like: "Space Invaders", Description: "Fire back at the antivirus waves", Controls: "[←→/AD] move  [↑/W/space] fire", Start: runBotnetGame},
+		{Name: "Leak", Like: "Pac-Man", Description: "Leak memory, dodge the collectors", Controls: "[arrows/WASD] move", Start: runLeakGame},
+		{Name: "Packet", Like: "Subway Surfers", Description: "Switch links, dodge the firewalls", Controls: "[↑↓/WS] switch link", Start: runPacketGame},
+		{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", Start: runDebrisGame},
+		{Name: "Rack", Like: "Donkey Kong", Description: "Climb the data center, grab the disks", Controls: "[arrows/WASD] walk/climb  [space] jump  [f] throw", Start: runRackGame},
+		{Name: "Defrag", Like: "Tetris", Description: "Fit the fragments, free the sectors", Controls: "[←→↓/ASD] move  [↑/W] rotate  [space] slam  [g] guides", Start: runDefragGame},
+		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Start: runHackGame},
+	}
+}
+
+// Find is the game called name, ignoring case.
+func Find(name string) (Game, bool) {
+	for _, g := range Games() {
+		if strings.EqualFold(g.Name, name) {
+			return g, true
+		}
+	}
+	return Game{}, false
+}
+
+func runSnakeGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(120 * time.Millisecond)
+	defer ticker.Stop()
+
+	selector := snake.NewRandomSelector(rand.New(rand.NewSource(time.Now().UnixNano())))
+	module := snake.NewModule(ticker, screen, provider, selector).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runSokobanGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	module := sokoban.NewModule(screen, provider).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runRunnerGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(50 * time.Millisecond)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := runner.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runDroneGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(drone.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := drone.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runBreachGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(breach.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := breach.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runBotnetGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(botnet.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := botnet.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runLeakGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(leak.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := leak.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runPacketGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(packet.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := packet.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runDebrisGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(debris.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := debris.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runRackGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(rack.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := rack.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runDefragGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(defrag.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := defrag.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runHackGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(hack.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := hack.NewModule(ticker, screen, provider, rng).WithBoard(l.Board).WithSave(l.Save, l.Resume)
+	return module.Run(ctx)
+}

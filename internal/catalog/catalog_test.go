@@ -1,0 +1,83 @@
+package catalog
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
+)
+
+func TestGamesListsTheCollectionInMenuOrder(t *testing.T) {
+	want := []string{"Snake", "Sokoban", "Runner", "Drone", "Breach", "Botnet", "Leak", "Packet", "Debris", "Rack", "Defrag", "Hack"}
+	games := Games()
+	if len(games) != len(want) {
+		t.Fatalf("got %d games, want %d", len(games), len(want))
+	}
+	for i, g := range games {
+		if g.Name != want[i] {
+			t.Errorf("game %d = %q, want %q", i, g.Name, want[i])
+		}
+		if g.Description == "" || g.Controls == "" || g.Start == nil {
+			t.Errorf("%s is missing its description, controls or starter", g.Name)
+		}
+	}
+}
+
+func TestGamesReturnsACopyCallersCanChange(t *testing.T) {
+	Games()[0].Name = "changed"
+	if got := Games()[0].Name; got != "Snake" {
+		t.Fatalf("first game = %q after a caller changed its copy", got)
+	}
+}
+
+func TestOnlyHackTakesTypedTextAndIsSaved(t *testing.T) {
+	for _, g := range Games() {
+		hack := g.Name == "Hack"
+		if g.Typing != hack || g.Saved != hack {
+			t.Errorf("%s: Typing=%v Saved=%v", g.Name, g.Typing, g.Saved)
+		}
+	}
+}
+
+func TestFindIgnoresCase(t *testing.T) {
+	g, ok := Find("dEfRaG")
+	if !ok || g.Name != "Defrag" {
+		t.Fatalf("Find(dEfRaG) = %q, %v", g.Name, ok)
+	}
+	if _, ok := Find("pong"); ok {
+		t.Fatal("Find(pong) found a game")
+	}
+}
+
+func TestKeyIsTheLowercaseName(t *testing.T) {
+	g, _ := Find("Snake")
+	if g.Key() != "snake" {
+		t.Fatalf("Key = %q", g.Key())
+	}
+}
+
+// Every starter runs its game until the context ends.
+func TestEveryGameStartsAndStopsWithItsContext(t *testing.T) {
+	book, _ := records.Open("")
+	saves, _ := records.OpenSaves("")
+	for _, g := range Games() {
+		t.Run(g.Name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			l := Launch{Board: book.Board(g.Key())}
+			if g.Saved {
+				l.Save = saves.Slot(g.Key())
+			}
+			done := make(chan error, 1)
+			go func() { done <- g.Start(ctx, input.NewChannelInput(1), render.NewBufferScreen(80, 24), l) }()
+			cancel()
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				t.Fatal("game did not stop after its context was cancelled")
+			}
+		})
+	}
+}

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
@@ -35,10 +36,10 @@ var ansi = regexp.MustCompile("\x1b\\[[0-9;]*m")
 func plain(view string) string { return ansi.ReplaceAllString(view, "") }
 
 // capture replaces every starter with one that reports how it was launched.
-func capture(m Model) (Model, chan launch) {
-	got := make(chan launch, 1)
+func capture(m Model) (Model, chan catalog.Launch) {
+	got := make(chan catalog.Launch, 1)
 	for i := range m.games {
-		m.games[i].starter = func(_ context.Context, _ input.Provider, _ render.Screen, l launch) error {
+		m.games[i].Start = func(_ context.Context, _ input.Provider, _ render.Screen, l catalog.Launch) error {
 			got <- l
 			return nil
 		}

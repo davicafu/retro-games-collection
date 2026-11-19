@@ -3,29 +3,16 @@ package shell
 import (
 	"context"
 	"fmt"
-	"math/rand"
 	"strings"
-	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
-	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
+	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/ui/highscore"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/botnet"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/breach"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/debris"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/defrag"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/drone"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/hack"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/leak"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/packet"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/rack"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/runner"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/snake"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/sokoban"
 )
 
 // FrameMsg is sent each time the game produces a new rendered frame.
@@ -45,42 +32,13 @@ const (
 	stateResume
 )
 
-// gameEntry describes a playable game.
-type gameEntry struct {
-	Name string
-	// Like names the classic the game is inspired by, shown next to its
-	// name so the menu says what each game plays like; empty when the name
-	// already says it.
-	Like        string
-	Description string
-	Controls    string // game-specific keys shown under the frame while playing
-	// Typing marks a game that takes typed text: q is a letter there, so
-	// its hint offers ctrl+c to quit instead.
-	Typing bool
-	// Saved marks the game whose run is saved between plays.
-	Saved   bool
-	starter func(ctx context.Context, input input.Provider, screen render.Screen, l launch) error
-}
-
-// key names the game in the records files.
-func (g gameEntry) key() string { return strings.ToLower(g.Name) }
-
-// launch is what a game starts with: the terminal size, its high score
-// table and, for a saved game, its slot and whether to continue it.
-type launch struct {
-	Width, Height int
-	Board         records.Board
-	Save          records.Slot
-	Resume        bool
-}
-
 // Model is the root Bubble Tea model that orchestrates the entire app.
 type Model struct {
 	state appState
 
 	// Menu
 	cursor int
-	games  []gameEntry
+	games  []catalog.Game
 
 	// Playing
 	gameCtrl *gameController
@@ -119,20 +77,7 @@ func New(opts ...Option) Model {
 	m := Model{
 		state:  stateMenu,
 		cursor: 0,
-		games: []gameEntry{
-			{Name: "Snake", Description: "Navigate, eat, survive", Controls: "[arrows/WASD] move", starter: runSnakeGame},
-			{Name: "Sokoban", Description: "Push boxes to their targets", Controls: "[arrows/WASD] move", starter: runSokobanGame},
-			{Name: "Runner", Like: "Chrome Dino", Description: "Jump, duck, keep running", Controls: "[↑/W/space] jump  [↓/S] duck", starter: runRunnerGame},
-			{Name: "Drone", Like: "Flappy Bird", Description: "Fly between the antennas", Controls: "[↑/W/space] thrust", starter: runDroneGame},
-			{Name: "Breach", Like: "Breakout", Description: "Infect your way through the firewall", Controls: "[←→/AD] move  [↑/W/space] launch", starter: runBreachGame},
-			{Name: "Botnet", Like: "Space Invaders", Description: "Fire back at the antivirus waves", Controls: "[←→/AD] move  [↑/W/space] fire", starter: runBotnetGame},
-			{Name: "Leak", Like: "Pac-Man", Description: "Leak memory, dodge the collectors", Controls: "[arrows/WASD] move", starter: runLeakGame},
-			{Name: "Packet", Like: "Subway Surfers", Description: "Switch links, dodge the firewalls", Controls: "[↑↓/WS] switch link", starter: runPacketGame},
-			{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", starter: runDebrisGame},
-			{Name: "Rack", Like: "Donkey Kong", Description: "Climb the data center, grab the disks", Controls: "[arrows/WASD] walk/climb  [space] jump  [f] throw", starter: runRackGame},
-			{Name: "Defrag", Like: "Tetris", Description: "Fit the fragments, free the sectors", Controls: "[←→↓/ASD] move  [↑/W] rotate  [space] slam  [g] guides", starter: runDefragGame},
-			{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, starter: runHackGame},
-		},
+		games:  catalog.Games(),
 		width:  80,
 		height: 24,
 	}
@@ -235,7 +180,7 @@ func (m Model) updateMenu(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 // choose starts the game, or first asks whether to continue its saved run.
-func (m Model) choose(entry gameEntry) Model {
+func (m Model) choose(entry catalog.Game) Model {
 	if _, ok := m.savedLevel(entry); ok {
 		m.state, m.newGame = stateResume, false
 		return m
@@ -244,12 +189,12 @@ func (m Model) choose(entry gameEntry) Model {
 }
 
 // savedLevel is the level, from 1, a saved game's run continues at.
-func (m Model) savedLevel(entry gameEntry) (int, bool) {
+func (m Model) savedLevel(entry catalog.Game) (int, bool) {
 	if !entry.Saved {
 		return 0, false
 	}
 	var cp hack.Checkpoint
-	if ok, _ := m.saves.Slot(entry.key()).Load(&cp); !ok {
+	if ok, _ := m.saves.Slot(entry.Key()).Load(&cp); !ok {
 		return 0, false
 	}
 	return cp.Level + 1, true
@@ -326,10 +271,10 @@ func (m Model) updatePlaying(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 // startGame starts a new game of entry.
-func (m Model) startGame(entry gameEntry) Model { return m.launchGame(entry, false) }
+func (m Model) startGame(entry catalog.Game) Model { return m.launchGame(entry, false) }
 
 // launchGame starts entry; resume continues its saved run.
-func (m Model) launchGame(entry gameEntry, resume bool) Model {
+func (m Model) launchGame(entry catalog.Game, resume bool) Model {
 	frameCh := make(chan string, 1)
 	doneCh := make(chan error, 1)
 	ctx, cancel := context.WithCancel(context.Background())
@@ -354,11 +299,11 @@ func (m Model) launchGame(entry gameEntry, resume bool) Model {
 			frameCh:      frameCh,
 		}
 
-		l := launch{Width: m.width, Height: m.height, Board: m.book.Board(entry.key()), Resume: resume}
+		l := catalog.Launch{Board: m.book.Board(entry.Key()), Resume: resume}
 		if entry.Saved {
-			l.Save = m.saves.Slot(entry.key())
+			l.Save = m.saves.Slot(entry.Key())
 		}
-		err := entry.starter(ctx, provider, broadcaster, l)
+		err := entry.Start(ctx, provider, broadcaster, l)
 		if err != nil {
 			doneCh <- err
 			return
@@ -508,7 +453,7 @@ func panel(title string, lines []string, hint string) string {
 // scoresView is one game's high score table.
 func (m Model) scoresView() string {
 	g := m.games[m.scores]
-	lines := highscore.Lines(m.book.Top(g.key()), 0, nil)[1:]
+	lines := highscore.Lines(m.book.Top(g.Key()), 0, nil)[1:]
 	return panel("HIGH SCORES · "+g.Name, lines, "←→ game  esc back")
 }
 
@@ -574,114 +519,10 @@ func mapKeyToAction(kt tea.KeyType) input.Action {
 	}
 }
 
-func runSnakeGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(120 * time.Millisecond)
-	defer ticker.Stop()
-
-	selector := snake.NewRandomSelector(rand.New(rand.NewSource(time.Now().UnixNano())))
-	module := snake.NewModule(ticker, screen, provider, selector).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runSokobanGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	module := sokoban.NewModule(screen, provider).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runRunnerGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(50 * time.Millisecond)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := runner.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runDroneGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(drone.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := drone.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runBreachGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(breach.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := breach.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runBotnetGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(botnet.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := botnet.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runLeakGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(leak.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := leak.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runPacketGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(packet.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := packet.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runDebrisGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(debris.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := debris.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runRackGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(rack.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := rack.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
-func runDefragGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(defrag.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := defrag.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
-	return module.Run(ctx)
-}
-
 // quitKey is the hint for leaving a game: q, or ctrl+c where q is text.
-func quitKey(g gameEntry) string {
+func quitKey(g catalog.Game) string {
 	if g.Typing {
 		return "[ctrl+c] quit"
 	}
 	return "[q] quit"
-}
-
-func runHackGame(ctx context.Context, provider input.Provider, screen render.Screen, l launch) error {
-	ticker := clock.NewTicker(hack.TickPeriod)
-	defer ticker.Stop()
-
-	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
-	module := hack.NewModule(ticker, screen, provider, rng).WithBoard(l.Board).WithSave(l.Save, l.Resume)
-	return module.Run(ctx)
 }

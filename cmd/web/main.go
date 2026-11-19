@@ -14,39 +14,28 @@ package main
 import (
 	"context"
 	"errors"
-	"math/rand"
 	"syscall/js"
-	"time"
 
-	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
+	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
-	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
-	"github.com/davidbarreiro/cli-games-collection/internal/games/snake"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
 	"github.com/davidbarreiro/cli-games-collection/internal/platform/web"
 )
-
-// games are the ones the spike runs; the full catalog comes with T1.
-var games = map[string]func(ctx context.Context, provider input.Provider, screen render.Screen) error{
-	"snake": runSnake,
-}
-
-func runSnake(ctx context.Context, provider input.Provider, screen render.Screen) error {
-	ticker := clock.NewTicker(120 * time.Millisecond)
-	defer ticker.Stop()
-	selector := snake.NewRandomSelector(rand.New(rand.NewSource(time.Now().UnixNano())))
-	return snake.NewModule(ticker, screen, provider, selector).Run(ctx)
-}
 
 func main() {
 	queue := input.NewChannelInput(8)
 	stop := func() {}
+	// High scores and saved runs live in memory until they move to the
+	// browser's storage (T2), so they last until the page reloads.
+	book, _ := records.Open("")
+	saves, _ := records.OpenSaves("")
 
 	js.Global().Set("retroKey", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return web.Forward(queue, args[0].String())
 	}))
 
 	js.Global().Set("retroStart", js.FuncOf(func(_ js.Value, args []js.Value) any {
-		run, ok := games[args[0].String()]
+		game, ok := catalog.Find(args[0].String())
 		if !ok {
 			return "unknown game: " + args[0].String()
 		}
@@ -59,7 +48,11 @@ func main() {
 
 		go func() {
 			defer cancel()
-			err := run(ctx, queue, web.NewScreen(cols, rows, present))
+			l := catalog.Launch{Board: book.Board(game.Key())}
+			if game.Saved {
+				l.Save = saves.Slot(game.Key())
+			}
+			err := game.Start(ctx, queue, web.NewScreen(cols, rows, present), l)
 			msg := ""
 			if err != nil && !errors.Is(err, context.Canceled) {
 				msg = err.Error()

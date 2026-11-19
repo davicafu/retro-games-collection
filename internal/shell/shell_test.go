@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "github.com/charmbracelet/bubbletea"
+	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 )
@@ -244,7 +245,7 @@ func TestMenuViewFitsDefaultTerminalWithAllGames(t *testing.T) {
 func TestMenuViewFitsTheWholeRoadmap(t *testing.T) {
 	m := New()
 	for len(m.games) < 12 {
-		m.games = append(m.games, gameEntry{Name: "Next", Description: "Planned"})
+		m.games = append(m.games, catalog.Game{Name: "Next", Description: "Planned"})
 	}
 	if lines := strings.Count(m.menuView(), "\n") + 1; lines > m.height {
 		t.Fatalf("menu with 12 games has %d lines, terminal is %d", lines, m.height)
