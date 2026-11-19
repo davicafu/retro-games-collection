@@ -17,6 +17,7 @@ const status = $("#status");
 
 let look = null; // what the current style draws with, read from CSS
 let grid = null; // cols, rows and cell metrics of the running game
+let running = null; // the catalog entry of the running game
 let lastFrame = null; // redrawn when the window changes size
 let playing = false;
 
@@ -321,21 +322,46 @@ function ended(error) {
 }
 
 function play(game) {
+  running = game;
+  $("#hint").textContent = `[Esc] pause · ${game.typing ? "[ctrl+c]" : "[q]"} quit · ${game.controls}`;
   show("play");
   status.textContent = "";
   grid = gridFor($(".stage"));
   fit();
   setPlaying(true);
-  const error = window.retroStart(game, grid.cols, grid.rows, present, ended);
+  const error = window.retroStart(game.key, grid.cols, grid.rows, present, ended);
   if (error) ended(error);
 }
 
-for (const button of document.querySelectorAll(".game")) {
-  button.addEventListener("click", () => play(button.dataset.game));
+// The launcher lists the catalog the Go side reports, in its order.
+function listGames() {
+  const list = $("#games");
+  list.replaceChildren();
+  for (const game of window.retroGames()) {
+    const button = document.createElement("button");
+    button.className = "game";
+    const name = document.createElement("strong");
+    name.textContent = game.name;
+    const about = document.createElement("small");
+    about.textContent = game.like ? `${game.description} · ${game.like}-like` : game.description;
+    button.append(name, about);
+    button.addEventListener("click", () => play(game));
+    const item = document.createElement("li");
+    item.append(button);
+    list.append(item);
+  }
 }
 
 document.addEventListener("keydown", (event) => {
-  if (!playing || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!playing) return;
+  // In a game that takes typed text q is a letter, so ctrl+c leaves it,
+  // as in the terminal.
+  if (running?.typing && event.ctrlKey && event.key === "c") {
+    event.preventDefault();
+    window.retroStop();
+    return;
+  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (window.retroKey(event.key)) event.preventDefault();
 });
 
@@ -353,7 +379,7 @@ async function loadGames() {
     result = await WebAssembly.instantiate(bytes, go.importObject);
   }
   go.run(result.instance);
-  for (const button of document.querySelectorAll(".game")) button.disabled = false;
+  listGames();
   status.textContent = "";
 }
 

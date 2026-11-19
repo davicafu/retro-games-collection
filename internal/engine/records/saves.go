@@ -13,17 +13,25 @@ type savesFile struct {
 // Saves holds one saved run per game, in a shape each game decides. It is
 // safe for concurrent use.
 type Saves struct {
-	mu   sync.Mutex
-	path string
-	file savesFile
+	mu    sync.Mutex
+	store Storage // nil keeps the saves in memory
+	file  savesFile
 }
 
-// OpenSaves reads the saves at path, as Open reads a book. An empty path
-// keeps them in memory only.
+// OpenSaves reads the saves in the file at path, as Open reads a book. An
+// empty path keeps them in memory only.
 func OpenSaves(path string) (*Saves, error) {
-	s := &Saves{path: path}
-	if path != "" {
-		f, err := readJSON(path, func(f savesFile) int { return f.Version })
+	if path == "" {
+		return OpenSavesStorage(nil)
+	}
+	return OpenSavesStorage(File(path))
+}
+
+// OpenSavesStorage reads the saves kept in st, as OpenStorage reads a book.
+func OpenSavesStorage(st Storage) (*Saves, error) {
+	s := &Saves{store: st}
+	if st != nil {
+		f, err := load(st, func(f savesFile) int { return f.Version })
 		if err != nil {
 			return nil, err
 		}
@@ -36,12 +44,7 @@ func OpenSaves(path string) (*Saves, error) {
 	return s, nil
 }
 
-func (s *Saves) save() error {
-	if s.path == "" {
-		return nil
-	}
-	return writeJSON(s.path, s.file)
-}
+func (s *Saves) save() error { return store(s.store, s.file) }
 
 // Slot is one game's saved run.
 type Slot struct {

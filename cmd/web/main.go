@@ -1,12 +1,19 @@
 //go:build js && wasm
 
 // Command web is the collection compiled to WebAssembly for the browser.
-// It exposes two functions to the page:
+// It exposes these functions to the page:
 //
+//	retroGames() lists the catalog: name, key, like, description, controls
+//	and whether the game takes typed text;
 //	retroStart(game, cols, rows, present, done) starts a game on a cols×rows
 //	grid, calls present(text, colors) for every frame and done(error) once
 //	it ends (an empty string when it ended normally);
-//	retroKey(key) forwards a KeyboardEvent.key and reports whether it was used.
+//	retroKey(key) forwards a KeyboardEvent.key and reports whether it was used;
+//	retroStop() ends the running game, for games where q is a letter.
+//
+// High scores and saved runs live in the browser's localStorage, in the
+// same format as the terminal's files; where it is blocked they last until
+// the page reloads.
 //
 // Build it with scripts/build-web.sh.
 package main
@@ -25,10 +32,32 @@ import (
 func main() {
 	queue := input.NewChannelInput(8)
 	stop := func() {}
-	// High scores and saved runs live in memory until they move to the
-	// browser's storage (T2), so they last until the page reloads.
-	book, _ := records.Open("")
-	saves, _ := records.OpenSaves("")
+	book, err := records.OpenStorage(web.LocalStorage("retro-games.records"))
+	if err != nil {
+		js.Global().Get("console").Call("warn", "high scores will not be kept: "+err.Error())
+		book, _ = records.Open("")
+	}
+	saves, err := records.OpenSavesStorage(web.LocalStorage("retro-games.saves"))
+	if err != nil {
+		js.Global().Get("console").Call("warn", "saved runs will not be kept: "+err.Error())
+		saves, _ = records.OpenSaves("")
+	}
+
+	js.Global().Set("retroGames", js.FuncOf(func(js.Value, []js.Value) any {
+		var list []any
+		for _, g := range catalog.Games() {
+			list = append(list, map[string]any{
+				"name": g.Name, "key": g.Key(), "like": g.Like,
+				"description": g.Description, "controls": g.Controls, "typing": g.Typing,
+			})
+		}
+		return list
+	}))
+
+	js.Global().Set("retroStop", js.FuncOf(func(js.Value, []js.Value) any {
+		stop()
+		return nil
+	}))
 
 	js.Global().Set("retroKey", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return web.Forward(queue, args[0].String())

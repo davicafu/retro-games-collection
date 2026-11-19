@@ -32,9 +32,7 @@
 
     <section id="launcher" class="screen" aria-labelledby="launcher-title" hidden>
       <h1 id="launcher-title">Retro Games</h1>
-      <ul class="games">
-        <li><button class="game" data-game="snake" disabled><strong>Snake</strong><small>Navigate, eat, survive</small></button></li>
-      </ul>
+      <ul class="games" id="games"></ul>
       <button id="change-style" class="link">Style: <span id="style-name"></span> · change</button>
     </section>
 
@@ -43,7 +41,7 @@
         <canvas id="glow" aria-hidden="true"></canvas>
         <canvas id="board"></canvas>
       </div>
-      <p class="hint">[arrows/WASD] move · [Esc] pause</p>
+      <p class="hint" id="hint"></p>
     </section>
 
     <p id="status" role="status"></p>

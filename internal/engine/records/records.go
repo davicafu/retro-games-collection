@@ -60,17 +60,27 @@ type bookFile struct {
 
 // Book is every game's table. It is safe for concurrent use.
 type Book struct {
-	mu   sync.Mutex
-	path string
-	file bookFile
+	mu    sync.Mutex
+	store Storage // nil keeps the book in memory
+	file  bookFile
 }
 
-// Open reads the book at path; see readJSON for missing and unreadable
-// files. An empty path keeps the book in memory only.
+// Open reads the book in the file at path; see OpenStorage. An empty path
+// keeps the book in memory only.
 func Open(path string) (*Book, error) {
-	b := &Book{path: path}
-	if path != "" {
-		f, err := readJSON(path, func(f bookFile) int { return f.Version })
+	if path == "" {
+		return OpenStorage(nil)
+	}
+	return OpenStorage(File(path))
+}
+
+// OpenStorage reads the book kept in s. Nothing stored starts an empty
+// book; unreadable bytes are set aside and an empty book starts. A nil s
+// keeps the book in memory only.
+func OpenStorage(s Storage) (*Book, error) {
+	b := &Book{store: s}
+	if s != nil {
+		f, err := load(s, func(f bookFile) int { return f.Version })
 		if err != nil {
 			return nil, err
 		}
@@ -115,7 +125,7 @@ func (b *Book) rank(game string, e Entry) int {
 
 // Add enters e, with its name cleaned, in game's table and saves the book.
 // It returns e's rank from 1, or 0 when e did not enter. On a save error
-// the result stays in memory and the file keeps its previous content.
+// the result stays in memory and the storage keeps its previous content.
 func (b *Book) Add(game string, e Entry) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -126,10 +136,7 @@ func (b *Book) Add(game string, e Entry) (int, error) {
 	e.Name = CleanName(e.Name)
 	t := slices.Insert(b.file.Games[game], rank-1, e)
 	b.file.Games[game] = t[:min(len(t), Size)]
-	if b.path == "" {
-		return rank, nil
-	}
-	return rank, writeJSON(b.path, b.file)
+	return rank, store(b.store, b.file)
 }
 
 // Board is one game's table.

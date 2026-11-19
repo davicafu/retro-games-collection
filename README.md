@@ -239,9 +239,12 @@ records last only for the session.
 
 ## Web app (preview)
 
-The games also compile to WebAssembly and run in a browser. For now only
-Snake, with the keyboard; the plan for the rest of the games, touch controls
-and an installable app is in
+The games also compile to WebAssembly and run in a browser: all twelve,
+with the keyboard, on a desktop-sized window. High scores and Hack's saved
+run are kept in the browser's `localStorage` (in a private window, until the
+page reloads). In Hack, where `q` is a letter, `ctrl+c` leaves the game as
+in the terminal. The plan for touch controls, phone-sized screens and an
+installable app is in
 [`docs/2026-11-18-web-app`](docs/2026-11-18-web-app/feature.md).
 
 ```bash
