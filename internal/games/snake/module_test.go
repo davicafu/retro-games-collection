@@ -94,14 +94,14 @@ func TestModule_RunRendersAndQuitsGracefully(t *testing.T) {
 		t.Fatalf("expected food rendered at projected playfield cell (5,3), got %q", got)
 	}
 
-	if got := snapshot[1][0]; got != '+' {
+	if got := snapshot[1][0]; got != '┌' {
 		t.Fatalf("expected top-left border corner, got %q", got)
 	}
 }
 
 func TestModule_RunContinuesAfterFirstFoodPickup(t *testing.T) {
 	manual := clock.NewManual()
-	screen := tcellscreen.NewSimulationScreenForTest(12, 12)
+	screen := tcellscreen.NewSimulationScreenForTest(14, 15)
 	provider := &scriptedProvider{frames: []input.FrameInput{{Actions: []input.Action{input.ActionRight}}, {}, {}, {}, {Actions: []input.Action{input.ActionQuit}}}}
 	module := NewModule(manual, screen, provider, nil)
 
@@ -119,8 +119,8 @@ func TestModule_RunContinuesAfterFirstFoodPickup(t *testing.T) {
 	}
 
 	snapshot := screen.Snapshot()
-	if snapshot[1][5] != '█' {
-		t.Fatalf("expected snake to advance one more tick after first pickup, got %q at (5,1)", snapshot[1][5])
+	if snapshot[3][6] != '█' {
+		t.Fatalf("expected snake to advance one more tick after first pickup, got %q at logical (5,1)", snapshot[3][6])
 	}
 }
 
@@ -182,7 +182,7 @@ func TestSession_GameOverMenuExitsGame(t *testing.T) {
 
 func TestModule_RunUsesInjectedSelectorForRespawnPath(t *testing.T) {
 	manual := clock.NewManual()
-	screen := tcellscreen.NewSimulationScreenForTest(12, 12)
+	screen := tcellscreen.NewSimulationScreenForTest(14, 15)
 	provider := &scriptedProvider{frames: []input.FrameInput{{Actions: []input.Action{input.ActionRight}}, {}, {}, {Actions: []input.Action{input.ActionQuit}}}}
 	module := NewModule(manual, screen, provider, NewSequenceSelector([]int{5}))
 
@@ -198,11 +198,11 @@ func TestModule_RunUsesInjectedSelectorForRespawnPath(t *testing.T) {
 	}
 
 	snapshot := screen.Snapshot()
-	if got := snapshot[0][5]; got != '•' {
-		t.Fatalf("expected respawned food selected via factory at (5,0), got %q", got)
+	if got := snapshot[2][6]; got != '•' {
+		t.Fatalf("expected respawned food selected via factory at logical (5,0), got %q", got)
 	}
 
-	if got := snapshot[0][0]; got == '•' {
+	if got := snapshot[2][1]; got == '•' {
 		t.Fatalf("expected non-fallback selection, but fallback cell (0,0) contains food")
 	}
 }

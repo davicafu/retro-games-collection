@@ -35,12 +35,7 @@ func (r round) Update(_ context.Context, frame input.FrameInput) error {
 }
 
 func (r round) Render(_ context.Context, screen render.Screen) error {
-	layout := defaultPlayfieldLayout(12, 12)
-	if shouldUseProjectedLayout(screen, layout) {
-		scoreStr := fmt.Sprintf("Score: %d", r.Score())
-		render.WriteText(screen, 1, 0, render.PadRight(scoreStr, layout.totalWidth()-1))
-	}
-	Draw(screen, r.Body(), r.Food())
+	Draw(screen, r.Score(), r.Body(), r.Food())
 	return nil
 }
 
@@ -77,7 +72,7 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round {
 		return round{NewGame(Config{
-			Width: 12, Height: 12, Start: Position{X: 1, Y: 1},
+			Width: boardWidth, Height: boardHeight, Start: Position{X: 1, Y: 1},
 			Food:     []Position{{X: 4, Y: 1}},
 			Selector: m.selector,
 		})}

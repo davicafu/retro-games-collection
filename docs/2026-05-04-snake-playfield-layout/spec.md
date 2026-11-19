@@ -1,5 +1,7 @@
 # Snake Playfield Layout Adjustment
 
+> **Superseded (2026-11-18):** Snake now draws its board with the engine's common frame (`render.CenterFrame`: centred, box-drawing border, HUD above), like every other game, and the small-screen fallback without a border was removed. See [`../2026-11-18-web-app/feature.md`](../2026-11-18-web-app/feature.md), L6.
+
 ## Context
 
 The first attempt at adding playfield borders and score chrome exposed a real design flaw: gameplay coordinates and render coordinates were being mixed together.
