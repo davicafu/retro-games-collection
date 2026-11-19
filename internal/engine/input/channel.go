@@ -1,8 +1,6 @@
-package shell
+package input
 
-import "github.com/davidbarreiro/cli-games-collection/internal/engine/input"
-
-// ChannelInput implements input.Provider backed by a buffered channel.
+// ChannelInput implements Provider backed by a buffered channel.
 // Send is non-blocking — fast key presses are dropped if the channel is full.
 type ChannelInput struct {
 	ch chan key
@@ -11,7 +9,7 @@ type ChannelInput struct {
 // key is one key press: the action it stands for, the character it types,
 // or both.
 type key struct {
-	action input.Action
+	action Action
 	r      rune
 }
 
@@ -21,10 +19,10 @@ func NewChannelInput(buffer int) *ChannelInput {
 }
 
 // Send queues an action. Drops if the channel is full (non-blocking).
-func (c *ChannelInput) Send(action input.Action) { c.send(key{action: action}) }
+func (c *ChannelInput) Send(action Action) { c.send(key{action: action}) }
 
 // Type queues a typed character with the action it stands for, if any.
-func (c *ChannelInput) Type(r rune) { c.send(key{action: input.RuneAction(r), r: r}) }
+func (c *ChannelInput) Type(r rune) { c.send(key{action: RuneAction(r), r: r}) }
 
 func (c *ChannelInput) send(k key) {
 	select {
@@ -34,8 +32,8 @@ func (c *ChannelInput) send(k key) {
 }
 
 // Poll drains all queued keys into a single FrameInput.
-func (c *ChannelInput) Poll() input.FrameInput {
-	var frame input.FrameInput
+func (c *ChannelInput) Poll() FrameInput {
+	var frame FrameInput
 	for {
 		select {
 		case k := <-c.ch:

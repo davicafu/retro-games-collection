@@ -85,7 +85,7 @@ type Model struct {
 	// Playing
 	gameCtrl *gameController
 	frame    string
-	chInput  *ChannelInput
+	chInput  *input.ChannelInput
 
 	// Layout
 	width  int
@@ -340,7 +340,7 @@ func (m Model) launchGame(entry gameEntry, resume bool) Model {
 		frameCh: frameCh,
 		doneCh:  doneCh,
 	}
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	screen := render.NewBufferScreen(m.width, m.height)
 	provider := m.chInput

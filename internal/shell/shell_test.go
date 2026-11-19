@@ -10,58 +10,6 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 )
 
-// ─── ChannelInput ──────────────────────────────────────────────────────────────
-
-func TestChannelInput_SendAndPoll(t *testing.T) {
-	ci := NewChannelInput(4)
-	ci.Send(input.ActionUp)
-	ci.Send(input.ActionDown)
-
-	fi := ci.Poll()
-	if len(fi.Actions) != 2 {
-		t.Fatalf("expected 2 actions, got %d", len(fi.Actions))
-	}
-	if fi.Actions[0] != input.ActionUp {
-		t.Fatalf("expected first action up, got %q", fi.Actions[0])
-	}
-	if fi.Actions[1] != input.ActionDown {
-		t.Fatalf("expected second action down, got %q", fi.Actions[1])
-	}
-}
-
-func TestChannelInput_PollEmpty(t *testing.T) {
-	ci := NewChannelInput(4)
-	fi := ci.Poll()
-	if len(fi.Actions) != 0 {
-		t.Fatalf("expected 0 actions from empty channel, got %d", len(fi.Actions))
-	}
-}
-
-func TestChannelInput_NonBlockingWhenFull(t *testing.T) {
-	ci := NewChannelInput(2)
-	ci.Send(input.ActionUp)
-	ci.Send(input.ActionDown)
-	// Channel is full now; this send should drop
-	ci.Send(input.ActionLeft)
-
-	fi := ci.Poll()
-	if len(fi.Actions) != 2 {
-		t.Fatalf("expected 2 actions (drop when full), got %d", len(fi.Actions))
-	}
-}
-
-func TestChannelInput_DrainsAllOnPoll(t *testing.T) {
-	ci := NewChannelInput(4)
-	ci.Send(input.ActionQuit)
-	ci.Poll() // drain
-
-	// After drain, channel should be empty
-	fi := ci.Poll()
-	if len(fi.Actions) != 0 {
-		t.Fatalf("expected 0 after drain, got %d", len(fi.Actions))
-	}
-}
-
 // ─── mapKeyToAction ─────────────────────────────────────────────────────────
 
 func TestMapKeyToAction(t *testing.T) {
@@ -472,7 +420,7 @@ func TestAwaitGameEventReturnsGameOverWhenDoneReadyAndFrameClosed(t *testing.T) 
 func TestUpdate_PlayingArrowKeys(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	cases := []struct {
 		key  tea.KeyType
@@ -503,7 +451,7 @@ func TestUpdate_PlayingArrowKeys(t *testing.T) {
 func TestUpdate_PlayingWASD(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	cases := []struct {
 		r    rune
@@ -534,7 +482,7 @@ func TestUpdate_PlayingWASD(t *testing.T) {
 func TestUpdate_PlayingFSendsFire(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	for _, r := range []rune{'f', 'F'} {
 		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
@@ -549,7 +497,7 @@ func TestUpdate_PlayingFSendsFire(t *testing.T) {
 func TestUpdate_PlayingGSendsGuides(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	for _, r := range []rune{'g', 'G'} {
 		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
@@ -564,7 +512,7 @@ func TestUpdate_PlayingGSendsGuides(t *testing.T) {
 func TestUpdate_PlayingWASDUpper(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'W'}})
 	m = updated.(Model)
@@ -577,7 +525,7 @@ func TestUpdate_PlayingWASDUpper(t *testing.T) {
 func TestUpdate_PlayingSendsTypedTextAlongsideActions(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(8)
+	m.chInput = input.NewChannelInput(8)
 
 	for _, msg := range []tea.KeyMsg{
 		{Type: tea.KeyRunes, Runes: []rune{'l', 's'}},
@@ -606,7 +554,7 @@ func TestUpdate_PlayingSendsTypedTextAlongsideActions(t *testing.T) {
 func TestUpdate_PlayingEscapeSendsPause(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
 	m = updated.(Model)
@@ -619,7 +567,7 @@ func TestUpdate_PlayingEscapeSendsPause(t *testing.T) {
 func TestUpdate_PlayingEnterSendsSelect(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
 	m = updated.(Model)
@@ -632,7 +580,7 @@ func TestUpdate_PlayingEnterSendsSelect(t *testing.T) {
 func TestUpdate_PlayingPSendsPause(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
 	m = updated.(Model)
@@ -645,7 +593,7 @@ func TestUpdate_PlayingPSendsPause(t *testing.T) {
 func TestUpdate_PlayingSpaceSendsSelect(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{' '}})
 	m = updated.(Model)
@@ -658,7 +606,7 @@ func TestUpdate_PlayingSpaceSendsSelect(t *testing.T) {
 func TestUpdate_PlayingQSendsQuit(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 
 	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
 	m = updated.(Model)
@@ -671,7 +619,7 @@ func TestUpdate_PlayingQSendsQuit(t *testing.T) {
 func TestUpdate_PlayingCtrlCSendsQuit(t *testing.T) {
 	m := New()
 	m.state = statePlaying
-	m.chInput = NewChannelInput(4)
+	m.chInput = input.NewChannelInput(4)
 	m.gameCtrl = &gameController{cancel: func() {}}
 
 	upd, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
