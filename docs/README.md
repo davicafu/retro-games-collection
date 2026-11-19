@@ -35,6 +35,7 @@ One folder per feature, named `YYYY-MM-DD-<feature>`. This is the single home fo
 | 2026-11-16 | [defrag](2026-11-16-defrag/) | feature doc: specs, tasks, evidence, log |
 | 2026-11-16 | [hack](2026-11-16-hack/) | feature doc: specs, tasks, evidence, log |
 | 2026-11-18 | [records](2026-11-18-records/) | feature doc: specs, tasks, evidence, log |
+| 2026-11-18 | [web-app](2026-11-18-web-app/) | feature doc: specs, tasks, evidence, log |
 
 ## Historical notes
 

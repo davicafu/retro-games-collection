@@ -236,3 +236,25 @@ to `<name>.bad` and a fresh one starts; if the directory cannot be used,
 records last only for the session.
 
 ---
+
+## Web app (preview)
+
+The games also compile to WebAssembly and run in a browser. For now only
+Snake, with the keyboard; the plan for the rest of the games, touch controls
+and an installable app is in
+[`docs/2026-11-18-web-app`](docs/2026-11-18-web-app/feature.md).
+
+```bash
+./scripts/build-web.sh     # builds web/dist
+go run ./cmd/webserve      # serves it at http://127.0.0.1:8080
+```
+
+Open <http://127.0.0.1:8080>. `webserve` listens on this machine only
+(`-addr` changes it, `-dir` serves another folder) and disables caching, so
+a rebuild shows on reload. The first screen asks for a style: Retro
+(phosphor glow and scanlines), Cyberpunk (neon, glitches and a night grid)
+or Modern (chunky toy blocks in bright colours, following the system's light
+or dark mode). The choice only
+changes how the game looks and is remembered by the browser.
+
+---

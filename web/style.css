@@ -1,0 +1,418 @@
+/*
+ * Styles are presentation only: each one sets the colours for the engine's
+ * eight render.Color values (--c0 default … --c7 white), the fonts and the
+ * effects. app.js reads the --c*, --font, --weight, --glow, --tile, --inset
+ * and --radius variables to draw the game canvas, so this file is the single
+ * source of every style.
+ *
+ * Tiles (how a full block █ is drawn): solid, holo (neon with scan stripes)
+ * or toy (rounded block with a lip and a highlight).
+ */
+
+/* ─── Retro: a phosphor CRT ─────────────────────────────────────────────── */
+
+[data-theme="retro"] {
+  --bg: #050805;
+  --panel: #0b120b;
+  --text: #b8ffb8;
+  --muted: #5f9a5f;
+  --accent: #55ff55;
+  --font: "Courier New", Courier, monospace;
+  --ui-font: var(--font);
+  --weight: bold;
+  --glow: 3px;
+  --tile: solid;
+  --inset: 0;
+  --radius: 0;
+  --c0: #b8ffb8; --c1: #ff5555; --c2: #55ff55; --c3: #ffff55;
+  --c4: #7f8cff; --c5: #ff55ff; --c6: #55ffff; --c7: #f0f0f0;
+}
+
+/* ─── Cyberpunk: neon in the rain ───────────────────────────────────────── */
+
+[data-theme="futuristic"] {
+  --bg: #0d0221;
+  --panel: rgba(26, 8, 56, 0.82);
+  --text: #e8e3ff;
+  --muted: #8f7bc7;
+  --accent: #05d9e8;
+  --hot: #ff2a6d;
+  --acid: #f9f002;
+  --font: Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --ui-font: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", sans-serif;
+  --weight: bold;
+  --glow: 7px;
+  --tile: holo;
+  --inset: 0;
+  --radius: 0;
+  --c0: #e8e3ff; --c1: #ff2a6d; --c2: #00ff9f; --c3: #f9f002;
+  --c4: #4d6bff; --c5: #d300c5; --c6: #05d9e8; --c7: #ffffff;
+}
+
+/* ─── Modern: chunky toy blocks, bright and soft ────────────────────────── */
+
+[data-theme="modern"] {
+  --bg: #efeaff;
+  --bg2: #ffe9f1;
+  --panel: #ffffff;
+  --lip: #d4caf7;
+  --text: #2b2250;
+  --muted: #7a6fa3;
+  --accent: #6c4dff;
+  --font: ui-rounded, "SF Mono", Menlo, Consolas, monospace;
+  --ui-font: ui-rounded, "SF Pro Rounded", "Nunito", "Varela Round", system-ui, sans-serif;
+  --weight: 600;
+  --glow: 0px;
+  --tile: toy;
+  --inset: 1;
+  --radius: 5;
+  --c0: #2b2250; --c1: #ff5a5f; --c2: #1fbf75; --c3: #ffb320;
+  --c4: #3d8bfd; --c5: #9b5de5; --c6: #00b4d8; --c7: #1a1433;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="modern"] {
+    --bg: #1b1537;
+    --bg2: #2a1740;
+    --panel: #271f4d;
+    --lip: #110c26;
+    --text: #f1edff;
+    --muted: #a69cd0;
+    --accent: #9d86ff;
+    --c0: #f1edff; --c1: #ff6b70; --c2: #3ddc97; --c3: #ffc94d;
+    --c4: #5aa2ff; --c5: #b98cf0; --c6: #3fd0ea; --c7: #ffffff;
+  }
+}
+
+/* ─── Base ──────────────────────────────────────────────────────────────── */
+
+* { box-sizing: border-box; }
+
+html, body { margin: 0; height: 100%; }
+
+html { background: var(--bg); }
+
+body {
+  color: var(--text);
+  font-family: var(--ui-font);
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-theme="modern"] body {
+  background: radial-gradient(120% 80% at 10% 0%, var(--bg2), transparent 60%), var(--bg);
+}
+
+main {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+}
+
+.screen {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+
+.screen[hidden] { display: none; }
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 6vw, 2.6rem);
+  color: var(--accent);
+  text-align: center;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ─── Cards: style choices and games ────────────────────────────────────── */
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px;
+  width: min(100%, 760px);
+}
+
+.games {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: min(100%, 420px);
+}
+
+.choice, .game {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: 18px 20px;
+  background: var(--panel);
+  color: var(--text);
+  font-family: var(--ui-font);
+  text-align: left;
+  border: 1px solid var(--muted);
+}
+
+.choice strong, .game strong { font-size: 1.15rem; }
+.choice small, .game small { color: var(--muted); }
+
+.choice.last strong::after {
+  content: " (last used)";
+  font-size: 0.8rem;
+  font-weight: normal;
+  color: var(--muted);
+}
+
+.choice:focus-visible, .game:focus-visible,
+.choice:hover, .game:hover:not(:disabled) {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.game:disabled { opacity: 0.5; cursor: progress; }
+
+.sample {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 2rem;
+  font-family: var(--font);
+  font-size: 1.25rem;
+  color: var(--c0);
+}
+
+.sample b { font-weight: inherit; }
+.c1 { color: var(--c1); } .c2 { color: var(--c2); } .c3 { color: var(--c3); }
+.c5 { color: var(--c5); } .c6 { color: var(--c6); }
+
+.link {
+  background: none;
+  border: none;
+  color: var(--muted);
+  text-decoration: underline;
+}
+
+/* ─── Retro cards and screen ────────────────────────────────────────────── */
+
+[data-theme="retro"] h1,
+.choice[data-theme="retro"] .sample {
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  text-shadow: 0 0 var(--glow) currentColor;
+}
+
+.choice[data-theme="retro"], [data-theme="retro"] .game { overflow: hidden; }
+
+.choice[data-theme="retro"]:focus-visible, [data-theme="retro"] .game:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 12px var(--accent);
+}
+
+/* Scanlines and a soft vignette over the page and over the retro card. */
+[data-theme="retro"] body::after,
+.choice[data-theme="retro"]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(rgba(0, 0, 0, 0.28) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.55));
+}
+
+.choice[data-theme="retro"]::after { position: absolute; }
+
+/* ─── Cyberpunk cards and screen ────────────────────────────────────────── */
+
+[data-theme="futuristic"] body {
+  background:
+    radial-gradient(90% 50% at 50% 100%, rgba(255, 42, 109, 0.35), transparent 70%),
+    linear-gradient(#0d0221 0%, #1a0536 55%, #2b0845 100%);
+}
+
+/* A synthwave floor; it runs only while a menu is on screen. */
+[data-theme="futuristic"] body::before {
+  content: "";
+  position: fixed;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 42vh;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 42, 109, 0.55) 2px, transparent 2px),
+    linear-gradient(90deg, rgba(5, 217, 232, 0.35) 2px, transparent 2px);
+  background-size: 64px 64px;
+  transform: perspective(320px) rotateX(62deg);
+  transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent);
+  mask-image: linear-gradient(to top, #000 10%, transparent);
+}
+
+[data-theme="futuristic"] h1,
+.choice[data-theme="futuristic"] .sample {
+  font-family: var(--ui-font);
+  font-stretch: condensed;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-shadow: -2px 0 var(--hot), 2px 0 var(--accent), 0 0 18px var(--accent);
+}
+
+[data-theme="futuristic"] h1 { font-size: clamp(2rem, 8vw, 3.4rem); }
+
+.choice[data-theme="futuristic"], [data-theme="futuristic"] .game {
+  border: 1px solid var(--accent);
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  background:
+    linear-gradient(135deg, rgba(5, 217, 232, 0.12), transparent 40%),
+    var(--panel);
+  box-shadow: inset 0 0 22px rgba(5, 217, 232, 0.18);
+}
+
+/* Clip-path hides an outer ring, so focus fills the card instead. */
+.choice[data-theme="futuristic"]:is(:hover, :focus-visible),
+[data-theme="futuristic"] .game:is(:hover:not(:disabled), :focus-visible) {
+  border-color: var(--acid);
+  background:
+    linear-gradient(135deg, rgba(255, 42, 109, 0.35), rgba(5, 217, 232, 0.15)),
+    var(--panel);
+}
+
+.choice[data-theme="futuristic"] strong,
+[data-theme="futuristic"] .game strong {
+  font-family: var(--ui-font);
+  font-stretch: condensed;
+  letter-spacing: 0.06em;
+  color: var(--acid);
+}
+
+/* ─── Modern cards and screen ───────────────────────────────────────────── */
+
+[data-theme="modern"] h1 {
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.choice[data-theme="modern"], [data-theme="modern"] .game {
+  border: none;
+  border-radius: 20px;
+  box-shadow: 0 6px 0 var(--lip);
+}
+
+.choice[data-theme="modern"]:focus-visible, [data-theme="modern"] .game:focus-visible {
+  box-shadow: 0 6px 0 var(--lip), 0 0 0 3px var(--accent);
+}
+
+.choice[data-theme="modern"]:active, [data-theme="modern"] .game:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--lip);
+}
+
+[data-theme="modern"] .games { display: grid; gap: 14px; }
+
+/* The modern sample is a few toy blocks. */
+.choice[data-theme="modern"] .sample b {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: currentColor;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.22), inset 0 3px 0 rgba(255, 255, 255, 0.35);
+}
+
+.choice[data-theme="modern"] .sample b.round { border-radius: 50%; }
+
+/* ─── Game ──────────────────────────────────────────────────────────────── */
+
+#play { gap: 8px; }
+
+.stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+}
+
+.stage canvas { position: absolute; }
+
+/* The glow canvas is a blurred copy under the board. */
+#glow {
+  filter: blur(var(--glow)) brightness(1.5);
+  opacity: 0.85;
+}
+
+/* Cyberpunk splits every glyph into magenta and cyan ghosts. */
+[data-theme="futuristic"] #board {
+  filter:
+    drop-shadow(2px 0 0 rgba(255, 42, 109, 0.75))
+    drop-shadow(-2px 0 0 rgba(5, 217, 232, 0.75));
+}
+
+[data-theme="futuristic"] #glow { filter: blur(var(--glow)) brightness(1.8) saturate(1.4); }
+
+/* Modern puts the game on a board with the same lip as the cards. */
+[data-theme="modern"] #board {
+  background: var(--panel);
+  border-radius: 18px;
+  box-shadow: 0 8px 0 var(--lip);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+#status {
+  margin: 0;
+  min-height: 1.2em;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* ─── Motion: one glitch when a cyberpunk menu opens, a running floor ───── */
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="futuristic"] body:not(.playing)::before {
+    animation: floor-run 1.4s linear infinite;
+  }
+
+  [data-theme="futuristic"] .screen:not([hidden]) h1 {
+    animation: glitch 700ms steps(2, end) 1;
+  }
+
+  [data-theme="modern"] :is(.choice, .game) {
+    transition: transform 90ms ease-out, box-shadow 90ms ease-out;
+  }
+}
+
+@keyframes floor-run {
+  to { background-position: 0 64px, 0 0; }
+}
+
+@keyframes glitch {
+  0%   { clip-path: inset(0 0 60% 0); transform: translateX(-6px); }
+  20%  { clip-path: inset(40% 0 20% 0); transform: translateX(5px); }
+  40%  { clip-path: inset(10% 0 70% 0); transform: translateX(-3px); }
+  60%  { clip-path: inset(70% 0 0 0); transform: translateX(4px); }
+  80%  { clip-path: inset(0 0 0 0); transform: translateX(-1px); }
+  100% { clip-path: inset(0 0 0 0); transform: none; }
+}

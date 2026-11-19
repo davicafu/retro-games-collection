@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="retro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050805">
+  <title>Retro Games</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section id="styles" class="screen" aria-labelledby="styles-title">
+      <h1 id="styles-title">Choose a style</h1>
+      <div class="choices">
+        <button class="choice" data-style="retro" data-theme="retro">
+          <span class="sample" aria-hidden="true">█▓▒░ <b class="c2">SNAKE</b> <b class="c1">●</b></span>
+          <strong>Retro</strong>
+          <small>Phosphor glow and scanlines</small>
+        </button>
+        <button class="choice" data-style="futuristic" data-theme="futuristic">
+          <span class="sample" aria-hidden="true">Snake<b class="c3">//</b></span>
+          <strong>Cyberpunk</strong>
+          <small>Neon, glitches and a night grid</small>
+        </button>
+        <button class="choice" data-style="modern" data-theme="modern">
+          <span class="sample" aria-hidden="true"><b class="c2"></b><b class="c2"></b><b class="c2"></b><b class="c3"></b><b class="c1 round"></b></span>
+          <strong>Modern</strong>
+          <small>Chunky toy blocks in bright colours</small>
+        </button>
+      </div>
+    </section>
+
+    <section id="launcher" class="screen" aria-labelledby="launcher-title" hidden>
+      <h1 id="launcher-title">Retro Games</h1>
+      <ul class="games">
+        <li><button class="game" data-game="snake" disabled><strong>Snake</strong><small>Navigate, eat, survive</small></button></li>
+      </ul>
+      <button id="change-style" class="link">Style: <span id="style-name"></span> · change</button>
+    </section>
+
+    <section id="play" class="screen" aria-label="Game" hidden>
+      <div class="stage">
+        <canvas id="glow" aria-hidden="true"></canvas>
+        <canvas id="board"></canvas>
+      </div>
+      <p class="hint">[arrows/WASD] move · [Esc] pause</p>
+    </section>
+
+    <p id="status" role="status"></p>
+  </main>
+  <script src="wasm_exec.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
