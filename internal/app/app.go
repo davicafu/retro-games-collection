@@ -15,15 +15,20 @@ type Launcher func() error
 // Runner runs a specific game by name (used by the play command).
 type Runner func(game string) error
 
+// maxFPS is how often Bubble Tea may redraw. Its default, 60, beats against
+// the games' own 60 Hz ticks: about one game frame in nine was never shown
+// and another shown twice, so motion stuttered. At 120 every frame shows.
+const maxFPS = 120
+
 // RunShell starts the interactive shell (menu → game → menu loop).
 func RunShell() error {
-	_, err := tea.NewProgram(shell.New(withRecords()), tea.WithOutput(syncedOutput{os.Stdout})).Run()
+	_, err := tea.NewProgram(shell.New(withRecords()), tea.WithOutput(syncedOutput{os.Stdout}), tea.WithFPS(maxFPS)).Run()
 	return err
 }
 
 // RunGame starts a specific game directly, skipping the menu.
 func RunGame(game string) error {
-	_, err := tea.NewProgram(shell.NewWithGame(game, withRecords()), tea.WithOutput(syncedOutput{os.Stdout})).Run()
+	_, err := tea.NewProgram(shell.NewWithGame(game, withRecords()), tea.WithOutput(syncedOutput{os.Stdout}), tea.WithFPS(maxFPS)).Run()
 	return err
 }
 
