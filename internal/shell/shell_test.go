@@ -3,10 +3,12 @@ package shell
 import (
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	xansi "github.com/charmbracelet/x/ansi"
 	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
@@ -820,5 +822,115 @@ func TestMenusAreCentredInTheTerminalAndNeverCutBelowTheirSize(t *testing.T) {
 	}
 	if x, y := where(sized(20, 10).View().Content); x != 0 || y != 0 {
 		t.Errorf("menu at %d,%d in a terminal smaller than it, want 0,0", x, y)
+	}
+}
+
+// ─── Held keys (key releases) ───────────────────────────────────────────────
+
+// holding is a model playing Debris, whose turn and thrust keys glide, in a
+// terminal that reports key releases.
+func holding(t *testing.T) Model {
+	t.Helper()
+	m := cursorOn(New(), "Debris")
+	m.state = statePlaying
+	m.chInput = input.NewChannelInput(16)
+	updated, _ := m.Update(tea.KeyboardEnhancementsMsg{Flags: xansi.KittyReportEventTypes})
+	return updated.(Model)
+}
+
+func step(t *testing.T, m Model, msg tea.Msg) (Model, tea.Cmd) {
+	t.Helper()
+	updated, cmd := m.Update(msg)
+	return updated.(Model), cmd
+}
+
+func TestViewAsksTheTerminalForKeyReleases(t *testing.T) {
+	if !New().View().KeyboardEnhancements.ReportEventTypes {
+		t.Fatal("the view must ask for key release events")
+	}
+}
+
+func TestAHeldGlideKeyRepeatsSteadilyUntilItIsReleased(t *testing.T) {
+	m := holding(t)
+	m, cmd := step(t, m, tea.KeyPressMsg{Code: tea.KeyLeft})
+	if cmd == nil {
+		t.Fatal("pressing a glide key must start the hold ticks")
+	}
+	if got := m.chInput.Poll().Actions; len(got) != 1 || got[0] != input.ActionLeft {
+		t.Fatalf("press sent %v, want one left", got)
+	}
+	// The terminal's own repeats are ignored: the hold ticks repeat instead.
+	m, _ = step(t, m, tea.KeyPressMsg{Code: tea.KeyLeft, IsRepeat: true})
+	for i := 1; i < holdDelayTicks; i++ {
+		m, _ = step(t, m, holdTickMsg{})
+	}
+	if got := m.chInput.Poll().Actions; len(got) != 0 {
+		t.Fatalf("before the hold delay sent %v, want nothing", got)
+	}
+	for i := 0; i < 3; i++ {
+		m, cmd = step(t, m, holdTickMsg{})
+		if cmd == nil {
+			t.Fatal("hold ticks must go on while a key is held")
+		}
+		if got := m.chInput.Poll().Actions; len(got) != 1 || got[0] != input.ActionLeft {
+			t.Fatalf("hold tick %d sent %v, want one left", i, got)
+		}
+	}
+	m, _ = step(t, m, tea.KeyReleaseMsg{Code: tea.KeyLeft})
+	m, cmd = step(t, m, holdTickMsg{})
+	if got := m.chInput.Poll().Actions; len(got) != 0 || cmd != nil {
+		t.Fatalf("after release sent %v (ticks go on: %v), want nothing and no more ticks", got, cmd != nil)
+	}
+}
+
+func TestTwoGlideKeysAreHeldTogether(t *testing.T) {
+	m := holding(t)
+	m, _ = step(t, m, tea.KeyPressMsg{Code: tea.KeyUp})
+	m, _ = step(t, m, runeKey('d')) // D turns right
+	m.chInput.Poll()
+	for i := 0; i < holdDelayTicks; i++ {
+		m, _ = step(t, m, holdTickMsg{})
+	}
+	got := m.chInput.Poll().Actions
+	if len(got) != 2 || !slices.Contains(got, input.ActionUp) || !slices.Contains(got, input.ActionRight) {
+		t.Fatalf("held up and D sent %v, want up and right", got)
+	}
+}
+
+func TestOtherKeysAndTerminalsWithoutReleasesRepeatAsBefore(t *testing.T) {
+	// Space is not a glide key: each of the terminal's repeats fires.
+	m := holding(t)
+	m, _ = step(t, m, runeKey(' '))
+	repeat := runeKey(' ')
+	repeat.IsRepeat = true
+	m, _ = step(t, m, repeat)
+	if got := m.chInput.Poll().Actions; len(got) != 2 {
+		t.Fatalf("space and its repeat sent %v, want two actions", got)
+	}
+	// Without release events every press is sent and no ticks start.
+	m = cursorOn(New(), "Debris")
+	m.state = statePlaying
+	m.chInput = input.NewChannelInput(16)
+	for i := 0; i < 2; i++ {
+		var cmd tea.Cmd
+		if m, cmd = step(t, m, tea.KeyPressMsg{Code: tea.KeyLeft}); cmd != nil {
+			t.Fatal("no hold ticks without release events")
+		}
+	}
+	if got := m.chInput.Poll().Actions; len(got) != 2 {
+		t.Fatalf("two presses sent %v, want two lefts", got)
+	}
+}
+
+func TestPausingLetsGoOfHeldKeys(t *testing.T) {
+	m := holding(t)
+	m, _ = step(t, m, tea.KeyPressMsg{Code: tea.KeyLeft})
+	m, _ = step(t, m, tea.KeyPressMsg{Code: tea.KeyEscape})
+	m.chInput.Poll()
+	for i := 0; i < holdDelayTicks+1; i++ {
+		m, _ = step(t, m, holdTickMsg{})
+	}
+	if got := m.chInput.Poll().Actions; len(got) != 0 {
+		t.Fatalf("after pausing sent %v, want nothing", got)
 	}
 }

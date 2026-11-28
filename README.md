@@ -265,8 +265,10 @@ a rebuild shows on reload. The first screen asks for a style: Retro
 or Modern (chunky toy blocks in bright colours, following the system's light
 or dark mode). The choice only
 changes how the game looks and is remembered by the browser. The arrow keys
-move between the buttons of the menus. In Debris, Botnet and Breach the
-browser keeps every held move key going, so you can turn while thrusting;
-a terminal only repeats the last key pressed.
+move between the buttons of the menus. In the ship, paddle and cursor
+games (Breach, Botnet, Debris, Fork, Patch, Threads) the browser keeps every
+held move key going, so you can turn while thrusting. The terminal does the
+same when it reports key releases (the kitty keyboard protocol); otherwise
+it only repeats the last key pressed.
 
 ---

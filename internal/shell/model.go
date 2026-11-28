@@ -3,7 +3,9 @@ package shell
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -44,6 +46,13 @@ type Model struct {
 	gameCtrl *gameController
 	frame    string
 	chInput  *input.ChannelInput
+
+	// Held keys: releases is set once the terminal reports key releases;
+	// held are the glide keys down, each with the hold ticks it has seen;
+	// ticking is set while a hold tick is on its way.
+	releases bool
+	held     map[input.Action]int
+	ticking  bool
 
 	// Layout
 	width  int
@@ -133,6 +142,17 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.updateResume(msg)
 		}
 
+	case tea.KeyboardEnhancementsMsg:
+		m.releases = msg.SupportsEventTypes()
+		return m, nil
+
+	case tea.KeyReleaseMsg:
+		delete(m.held, keyAction(msg.Code))
+		return m, nil
+
+	case holdTickMsg:
+		return m.repeatHeld()
+
 	case FrameMsg:
 		if m.state == statePlaying {
 			m.frame = msg.Frame
@@ -143,6 +163,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.state = stateMenu
 		m.gameCtrl = nil
 		m.frame = ""
+		m.held = nil
 		return m, nil
 	}
 
@@ -244,16 +265,24 @@ func (m Model) updatePlaying(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 		return m, nil
 	}
+	var cmd tea.Cmd
+	if a := m.glideAction(msg.Code); a != "" {
+		if _, down := m.held[a]; down && msg.IsRepeat {
+			return m, nil // the hold ticks repeat it
+		}
+		m, cmd = m.hold(a)
+	}
 	switch msg.Code {
 	case tea.KeyEnter:
 		m.chInput.Send(input.ActionSelect)
 		return m, nil
 	case tea.KeyEscape:
 		m.chInput.Send(input.ActionPause)
+		clear(m.held)
 		return m, nil
 	case tea.KeyUp, tea.KeyDown, tea.KeyLeft, tea.KeyRight:
 		m.chInput.Send(mapKeyToAction(msg.Code))
-		return m, nil
+		return m, cmd
 	}
 
 	// Typed characters: each arrives as text and as the action it stands
@@ -267,7 +296,71 @@ func (m Model) updatePlaying(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 
-	return m, nil
+	return m, cmd
+}
+
+// Held glide keys are sent as the browser sends them (web/app.js): once on
+// press, then every holdRepeat once held about 150 ms, until released.
+const (
+	holdRepeat     = 33 * time.Millisecond
+	holdDelayTicks = 5 // 5 × 33 ms ≈ 150 ms, longer than a tap
+)
+
+// holdTickMsg repeats the held glide keys.
+type holdTickMsg struct{}
+
+func holdTick() tea.Cmd {
+	return tea.Tick(holdRepeat, func(time.Time) tea.Msg { return holdTickMsg{} })
+}
+
+// glideAction is the action of a key the running game glides on, when the
+// terminal reports releases; otherwise "" and the key repeats as the
+// terminal repeats it.
+func (m Model) glideAction(code rune) input.Action {
+	if !m.releases || m.state != statePlaying {
+		return ""
+	}
+	if a := keyAction(code); a != "" && slices.Contains(m.games[m.cursor].Glides, a) {
+		return a
+	}
+	return ""
+}
+
+// hold marks a as down and starts the hold ticks if they are not running.
+func (m Model) hold(a input.Action) (Model, tea.Cmd) {
+	if m.held == nil {
+		m.held = map[input.Action]int{}
+	}
+	m.held[a] = 0
+	if m.ticking {
+		return m, nil
+	}
+	m.ticking = true
+	return m, holdTick()
+}
+
+// repeatHeld sends every key held past the delay, and stops ticking once
+// none is held.
+func (m Model) repeatHeld() (tea.Model, tea.Cmd) {
+	if m.state != statePlaying || len(m.held) == 0 {
+		m.ticking = false
+		return m, nil
+	}
+	for a, ticks := range m.held {
+		m.held[a] = ticks + 1
+		if ticks+1 >= holdDelayTicks {
+			m.chInput.Send(a)
+		}
+	}
+	return m, holdTick()
+}
+
+// keyAction is the action an arrow or a letter key stands for.
+func keyAction(code rune) input.Action {
+	if a := mapKeyToAction(code); a != "" {
+		return a
+	}
+	return input.RuneAction(code)
 }
 
 // startGame starts a new game of entry.
@@ -341,7 +434,12 @@ func (m Model) awaitGameEvent() tea.Cmd {
 	}
 }
 
-func (m Model) View() tea.View { return tea.NewView(m.content()) }
+func (m Model) View() tea.View {
+	v := tea.NewView(m.content())
+	// Terminals that can report key releases do, so held keys glide.
+	v.KeyboardEnhancements.ReportEventTypes = true
+	return v
+}
 
 // content is the text of the current screen.
 func (m Model) content() string {
