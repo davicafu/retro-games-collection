@@ -1,0 +1,111 @@
+package threads
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/runtime"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/session"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/ui/overlay"
+)
+
+// round adapts Game to session.Round: arrows (and WASD) move the cursor,
+// typed 1, 2 and 3 give the selected thread a job and r restarts the level.
+type round struct {
+	*Game
+}
+
+func (r round) Update(_ context.Context, frame input.FrameInput) error {
+	var in Input
+	for _, a := range frame.Actions {
+		switch a {
+		case input.ActionLeft:
+			in.Move.X = -1
+		case input.ActionRight:
+			in.Move.X = 1
+		case input.ActionUp:
+			in.Move.Y = -1
+		case input.ActionDown:
+			in.Move.Y = 1
+		}
+	}
+	for _, c := range frame.Text {
+		switch c {
+		case '1':
+			in.Job = JobDig
+		case '2':
+			in.Job = JobBlock
+		case '3':
+			in.Job = JobBuild
+		case 'r', 'R':
+			in.Restart = true
+		}
+	}
+	r.Step(in)
+	return nil
+}
+
+func (r round) Render(_ context.Context, screen render.Screen) error {
+	Draw(screen, r.Game)
+	return nil
+}
+
+func (r round) Over() bool { return r.Game.Over() }
+
+// OverTitle names the end of the round: every level joined, or the threads
+// left stuck for good.
+func (r round) OverTitle() string {
+	if r.Won() {
+		return "ALL JOINED"
+	}
+	return "DEADLOCK"
+}
+
+// Result is the round's entry for the high score table.
+func (r round) Result() records.Entry { return records.Entry{Score: r.Score()} }
+
+var _ session.Ranked = round{}
+
+func (r round) Summary() []overlay.Section {
+	return []overlay.Section{overlay.Text(
+		fmt.Sprintf("Score: %d", r.Score()),
+		fmt.Sprintf("Level: %d", r.Level()),
+	)}
+}
+
+// Rand is what every game's module takes; *math/rand.Rand satisfies it.
+type Rand interface {
+	Intn(n int) int
+}
+
+// Module wires Threads into the runtime with injected clock, screen and
+// input.
+type Module struct {
+	clock    clock.Clock
+	screen   render.Screen
+	provider input.Provider
+	board    session.Board
+}
+
+// NewModule takes an RNG like every other game so the catalog starts them
+// all alike; Threads ignores it: its levels are hand-made and its rules
+// deterministic.
+func NewModule(clk clock.Clock, screen render.Screen, provider input.Provider, _ Rand) Module {
+	return Module{clock: clk, screen: screen, provider: provider}
+}
+
+// WithBoard gives the module its game's high score table.
+func (m Module) WithBoard(b session.Board) Module {
+	m.board = b
+	return m
+}
+
+func (m Module) Run(ctx context.Context) error {
+	newGame := func() *Game { return NewGame(Config{Levels: Levels}) }
+	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
+	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
+}
