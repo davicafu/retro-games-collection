@@ -91,7 +91,9 @@ const wide = (game) => game.width + 2 > UPRIGHT_COLS;
 function gridFor(stage, game) {
   const narrow = stage.clientWidth < 640 || coarse.matches;
   if (!narrow || wide(game)) return { cols: 80, rows: 26 };
-  return { cols: Math.max(44, game.width + 2), rows: upright.matches ? 30 : 26 };
+  // 26 rows, as on a desktop: upright the width limits the size anyway, and
+  // sideways no empty rows shrink the board after the phone is turned.
+  return { cols: Math.max(44, game.width + 2), rows: 26 };
 }
 
 function fit() {
@@ -644,23 +646,32 @@ for (const type of ["pointerup", "pointercancel"]) {
 }
 
 // Taps and swipes on the board: a swipe is the arrow of its direction
-// (Snake, Leak, Sokoban), a tap or a click is sent as the cell it touched
-// (Patch aims and fires there, Threads moves its cursor; others ignore it).
+// (Snake, Leak, Sokoban), sent as soon as the finger has travelled far
+// enough, and the finger can go on to swipe again without lifting; a tap or
+// a click is sent as the cell it touched (Patch aims and fires there,
+// Threads moves its cursor; others ignore it).
 const SWIPE = 24; // px a finger travels for a swipe
 const stage = $(".stage");
 let boardPointer = null;
 
 stage.addEventListener("pointerdown", (event) => {
-  if (playing) boardPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  if (playing) boardPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, swiped: false };
+});
+stage.addEventListener("pointermove", (event) => {
+  if (!playing || event.pointerId !== boardPointer?.id) return;
+  const key = Pad.swipe(event.clientX - boardPointer.x, event.clientY - boardPointer.y, SWIPE);
+  if (!key) return;
+  window.retroKey(key);
+  boardPointer = { ...boardPointer, x: event.clientX, y: event.clientY, swiped: true };
 });
 stage.addEventListener("pointercancel", () => {
   boardPointer = null;
 });
 stage.addEventListener("pointerup", (event) => {
   if (!playing || event.pointerId !== boardPointer?.id) return;
-  const key = Pad.swipe(event.clientX - boardPointer.x, event.clientY - boardPointer.y, SWIPE);
+  const { swiped } = boardPointer;
   boardPointer = null;
-  if (key) return void window.retroKey(key);
+  if (swiped) return;
   const r = board.getBoundingClientRect();
   const col = Math.floor((event.clientX - r.left) / grid.cw);
   const row = Math.floor((event.clientY - r.top) / grid.ch);
