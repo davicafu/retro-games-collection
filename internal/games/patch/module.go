@@ -1,0 +1,97 @@
+package patch
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/runtime"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/session"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/ui/overlay"
+)
+
+// The playfield fits an 80x24 terminal with the frame's HUD and borders;
+// nine sites seven columns apart.
+const (
+	playfieldCols = 63
+	playfieldRows = 18
+)
+
+// round adapts Game to session.Round: the arrows (and WASD) move the
+// crosshair and space fires.
+type round struct {
+	*Game
+}
+
+func (r round) Update(_ context.Context, frame input.FrameInput) error {
+	var in Input
+	for _, a := range frame.Actions {
+		switch a {
+		case input.ActionLeft:
+			in.MoveX--
+		case input.ActionRight:
+			in.MoveX++
+		case input.ActionUp:
+			in.MoveY--
+		case input.ActionDown:
+			in.MoveY++
+		case input.ActionSelect:
+			in.Fire = true
+		}
+	}
+	in.MoveX, in.MoveY = max(-1, min(in.MoveX, 1)), max(-1, min(in.MoveY, 1))
+	r.Step(in)
+	return nil
+}
+
+func (r round) Render(_ context.Context, screen render.Screen) error {
+	Draw(screen, r.Game)
+	return nil
+}
+
+func (r round) Over() bool { return r.Game.Over() }
+
+// OverTitle names the end of the round: every server fell to the exploits.
+func (r round) OverTitle() string { return "NETWORK DOWN" }
+
+// Result is the round's entry for the high score table.
+func (r round) Result() records.Entry { return records.Entry{Score: r.Score()} }
+
+var _ session.Ranked = round{}
+
+func (r round) Summary() []overlay.Section {
+	return []overlay.Section{overlay.Text(
+		fmt.Sprintf("Score: %d", r.Score()),
+		fmt.Sprintf("Wave: %d", r.Wave()),
+	)}
+}
+
+// Module wires Patch into the runtime with injected clock, screen, input and RNG.
+type Module struct {
+	clock    clock.Clock
+	screen   render.Screen
+	provider input.Provider
+	rng      Rand
+	board    session.Board
+}
+
+func NewModule(clk clock.Clock, screen render.Screen, provider input.Provider, rng Rand) Module {
+	return Module{clock: clk, screen: screen, provider: provider, rng: rng}
+}
+
+// WithBoard gives the module its game's high score table.
+func (m Module) WithBoard(b session.Board) Module {
+	m.board = b
+	return m
+}
+
+func (m Module) Run(ctx context.Context) error {
+	newGame := func() *Game {
+		return NewGame(Config{Cols: playfieldCols, Rows: playfieldRows, Rand: m.rng})
+	}
+	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
+	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
+}

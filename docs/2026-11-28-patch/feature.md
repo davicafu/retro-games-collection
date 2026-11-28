@@ -1,0 +1,34 @@
+# Patch (new game)
+
+Objective: Missile Command-inspired defence game: aim at a point, a patch bursts there, blasts grow and chain. Adds aiming at a point and growing blast areas; pointer input is prepared but wired later.
+Branch: `feat/web-app` · Delivery: `ask-on-risk`, uncommitted until the user asks · Test runner: `go test ./internal/games/patch/...`, then `go test ./...`
+
+## Specs
+
+- **S0 — Source.** Plan `docs/2026-11-28-next-plans/plan.md` item 5. User: "vale, me parecen bien los 3 juegos, bomberman me encantaba de pequeño" and (2026-11-28) "de paso mete ya los nuevos juegos". Inspired by the genre only: own name, theme and art, network/computing theme like the rest of the collection; no names, characters, levels, sprites or sounds from Missile Command.
+- **S1 — Theme.** *(assumption)* Exploits rain down on your servers. From three uplinks along the bottom you fire patches that burst at the point you aim at; an exploit caught in a burst is neutralised.
+- **S2 — Field.** *(assumption)* Six servers and three uplinks on the bottom row(s) of the playfield; exploits enter from the top and travel in straight lines towards a server or uplink, drawing a trail.
+- **S3 — Aiming.** *(assumption)* A crosshair moved with arrows/WASD (smooth while held, using `internal/engine/glide`); space fires from the nearest uplink with patches left towards the crosshair. The game's input also accepts an absolute aim point (a cell), so mouse or touch can drive it later without changing the rules; wiring mouse/touch is out of scope here.
+- **S4 — Bursts.** *(assumption)* A patch travels fast to the aimed point and bursts into a circle that grows to a radius of a few cells and shrinks back over about a second. Any exploit inside a burst is destroyed and bursts itself (chain reaction). Cells are about twice as tall as wide, so circles use that aspect.
+- **S5 — Waves.** *(assumption)* Each wave sends a set number of exploits, some splitting into several mid-flight in later waves, faster each wave. Uplinks get 10 patches each per wave. A hit destroys that server or empties that uplink for the wave.
+- **S6 — Score and end.** *(assumption)* Exploit 25 points (×wave multiplier); end-of-wave bonus for each surviving server and unused patch; a bonus server every 10,000 points. The game ends when every server is gone.
+- **S7 — Controls.** Arrows/WASD move the crosshair, space fires.
+- **S8 — Collection conventions.** *(assumption)* Package `internal/games/patch` with the same shape as the other games (`game.go` rules, `render.go`, `module.go` adapting to `internal/engine/session`, tests). 60 ticks per second (`TickPeriod = time.Second / 60`), real-time speeds pinned by tests. Drawn in the common frame (`render.CenterFrame` + `Frame.Draw` HUD) and fits 80×24. Colours: the player cyan, hazards red, pickups and the player's shots yellow. Pause, Game Over (Restart/Menu) and high scores come from `internal/engine/session`. Injectable RNG, scripted input, headless tests, no sleeps.
+- **S9 — Viability.** User on Botnet: "tienen que ser viables". *(assumption)* An autopilot test shows the first levels can be cleared, like the other games' `viability_test.go`.
+- **S10 — Launcher.** *(assumption)* "Patch" appears in the TUI menu and the web launcher with Like "Missile Command", its description and controls; `play patch` starts it.
+
+## Tasks
+
+| ID | Specs | Route | Status | Evidence |
+| --- | --- | --- | --- | --- |
+| T1 | S1–S9 | delegated (parallel units: three new games with disjoint edit surfaces) | done (uncommitted) | `internal/games/patch`: RED observed per slice (build failure for each new API, assertion failures for impacts/chain/trail, the bonus banner and the tap rule), then GREEN; `go test`/`go vet` clean; viability autopilot 30/30 seeds clear 3 waves (see L3) |
+| T2 | S10 | inline (parent) | done (uncommitted) | `internal/catalog/catalog.go`: entry between Defrag and Hack, Like "Missile Command", glides on the four arrows; `runPatchGame`. The TUI menu now scrolls (12 rows at a time, ↑/↓ on the list edge) so 13+ games fit 24 rows: `TestMenuViewScrollsSoAnyNumberOfGamesFits`. Catalog and shell tests updated; wasm build passes. |
+
+## Log
+
+- **L1** (2026-11-28, user): "1. ha mejorado con respecto a antes pero creo que es mejorable asi que actualizalo si va a mejroar, y de paso mete ya los neuvos juegos / debris hacemos la primera opcion que me das"
+- **L2** Earlier approval (2026-11-28, user): "vale, me parecen bien los 3 juegos, bomberman me encantaba de pequeño, redacta todo en lproximos planes, porque voy a limpiar contexto". Name and theme chosen by the agent, to be confirmed by the user.
+- **L3** (2026-11-28, T1 writer) Built `internal/games/patch` test-first in nine slices: field (S2), crosshair glide and absolute aim (S3), fire/patch flight/burst shape (S3, S4), impacts and chain reaction (S2, S4, S5), waves/speed/splits (S2, S5), score/bonus/spares/end (S6), drawing on 80×24 (S8), session module and controls (S7, S8), tap-vs-hold aiming and viability (S3, S9). Public surface matches the other games: `TickPeriod`, `NewModule(clock, screen, provider, rng)`, `WithBoard`, `Run`; `Input{MoveX, MoveY, Aim *Cell, Fire}` takes an absolute aim cell for later mouse/touch (not wired).
+  - Viability: a keyboard-only autopilot (holds keys beyond 4 cells/2 rows, taps when closer, leads its target by the patch's flight) cleared 3 waves in 30/30 seeds; probing deeper: 5 waves 29/30, 6 waves 20/30, 7 waves 15/30, 8 waves 0/30. Threshold set at 27/30 for 3 waves.
+  - Verification: `go test -count=1 ./internal/games/patch/...` → `ok`; `go vet ./internal/games/patch/...` → clean; `gofmt -l internal/games/patch` → nothing; `go build ./internal/games/patch/...` → ok. Repo-wide `go test ./...` not run (other writers mid-edit).
+  - Assumptions made: playfield 63×18 with nine sites 7 columns apart (`◢▲◣` uplinks, `▟█▙` servers, `▂▁▂` rubble); servers drawn blue, like Botnet's proxies (what the player protects), uplinks and crosshair cyan, exploits red, patches and bursts yellow, an emptied uplink uncoloured. A tap moves the crosshair exactly one cell and only a held key's repeats glide (as Debris does for turns), so keyboard aim can be precise. Exploits target servers still up or any uplink; bursts never harm the player's sites; an impact leaves no burst. Split children restart their trails at the split point. Spare servers (every 10,000 points) rebuild lost servers at the next wave and, while banked, keep the game going with every server down. Wave numbers: 8 exploits +2 per wave (max 20), one every 1.33 s down to 0.5 s, falling in about 6 s at wave 1 and 12% faster each wave (up to 2.5×); splits from wave 3 (1 in 4, into 2–3); multiplier ×1 per two waves up to ×6; bonus 100 per server and 5 per unused patch, times the multiplier.
