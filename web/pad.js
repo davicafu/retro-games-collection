@@ -29,7 +29,15 @@ const Pad = (() => {
     };
   }
 
-  return { keys, change, DEAD };
+  // swipe is the arrow key of a finger's travel on the board, or null when it
+  // travelled less than min pixels: a tap.
+  function swipe(dx, dy, min) {
+    if (Math.hypot(dx, dy) < min) return null;
+    if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? "ArrowLeft" : "ArrowRight";
+    return dy < 0 ? "ArrowUp" : "ArrowDown";
+  }
+
+  return { keys, change, swipe, DEAD };
 })();
 
 if (typeof module !== "undefined") module.exports = Pad;

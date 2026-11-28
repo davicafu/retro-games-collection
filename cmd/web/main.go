@@ -66,6 +66,11 @@ func main() {
 		return web.Forward(queue, args[0].String())
 	}))
 
+	js.Global().Set("retroTap", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		queue.Tap(args[0].Int(), args[1].Int())
+		return nil
+	}))
+
 	js.Global().Set("retroStart", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		game, ok := catalog.Find(args[0].String())
 		if !ok {

@@ -102,9 +102,11 @@ type Config struct {
 }
 
 // Input is the player's intent for one tick: Move holds an arrow press on each axis (-1, 0 or 1), Job is a job to
-// give the selected thread, or JobNone, and Restart gives up on the level.
+// give the selected thread, or JobNone, and Restart gives up on the level. Cursor, when set, puts the cursor
+// straight on a cell, as a touch would.
 type Input struct {
 	Move    grid.Point
+	Cursor  *grid.Point
 	Job     Job
 	Restart bool
 }
@@ -217,6 +219,12 @@ func (g *Game) Step(in Input) {
 		g.threads = append(g.threads, Thread{Pos: g.fork, Dir: 1})
 	}
 	g.moveCursor(in.Move)
+	if in.Cursor != nil {
+		g.cursor.X = min(max(in.Cursor.X, 0), g.width-1)
+		g.cursor.Y = min(max(in.Cursor.Y, 0), g.height-1)
+		g.glideX.Stop()
+		g.glideY.Stop()
+	}
 	g.assign(in.Job)
 	// Threads move in place, so blockers stay visible to the others.
 	for i := range g.threads {

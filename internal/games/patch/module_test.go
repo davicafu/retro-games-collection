@@ -32,7 +32,7 @@ func press(actions ...input.Action) input.FrameInput {
 }
 
 func sessionOf(newGame func() *Game) *session.Session {
-	return session.New(func() session.Round { return round{newGame()} })
+	return session.New(func() session.Round { return newRound(newGame()) })
 }
 
 func game(s *session.Session) *Game { return s.Round().(round).Game }
@@ -109,5 +109,34 @@ func TestModuleRunRendersOn80x24AndQuits(t *testing.T) {
 		if !strings.Contains(snap, want) {
 			t.Fatalf("screen missing %q:\n%s", want, snap)
 		}
+	}
+}
+
+func TestATapAimsAndFiresAtTheTappedCell(t *testing.T) {
+	g := NewGame(Config{Cols: playfieldCols, Rows: playfieldRows, Rand: rand.New(rand.NewSource(1))})
+	s := sessionOf(func() *Game { return g })
+	screen := render.NewBufferScreen(80, 24)
+	ctx := context.Background()
+	if err := s.Render(ctx, screen); err != nil {
+		t.Fatal(err)
+	}
+	f := render.CenterFrame(screen, g.Cols(), g.Rows())
+	x, y := f.Cell(10, 5)
+	if err := s.Update(ctx, input.FrameInput{Taps: []input.Point{{X: x, Y: y}}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.Crosshair(); got != (Cell{Col: 10, Row: 5}) {
+		t.Fatalf("crosshair after the tap = %+v, want 10,5", got)
+	}
+	if len(g.Patches()) != 1 {
+		t.Fatalf("patches in flight = %d, want the tap to fire one", len(g.Patches()))
+	}
+	// A tap on the box or outside it neither aims nor fires.
+	x, y = f.Cell(-1, 5)
+	if err := s.Update(ctx, input.FrameInput{Taps: []input.Point{{X: x, Y: y}}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := g.Crosshair(); got != (Cell{Col: 10, Row: 5}) || len(g.Patches()) != 1 {
+		t.Fatalf("a tap on the border moved the crosshair to %+v or fired (%d patches)", got, len(g.Patches()))
 	}
 }

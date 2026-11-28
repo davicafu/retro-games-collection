@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/grid"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
@@ -15,9 +16,15 @@ import (
 
 // round adapts Game to session.Round: arrows (and WASD) move the cursor,
 // typed 1, 2 and 3 give the selected thread a job and r restarts the level.
+//
+// A tap puts the cursor on the tapped cell. frame is where the last render
+// put the level, to find that cell.
 type round struct {
 	*Game
+	frame *render.Frame
 }
+
+func newRound(g *Game) round { return round{Game: g, frame: new(render.Frame)} }
 
 func (r round) Update(_ context.Context, frame input.FrameInput) error {
 	var in Input
@@ -45,11 +52,17 @@ func (r round) Update(_ context.Context, frame input.FrameInput) error {
 			in.Restart = true
 		}
 	}
+	if n := len(frame.Taps); n > 0 {
+		if col, row, ok := r.frame.At(frame.Taps[n-1].X, frame.Taps[n-1].Y); ok {
+			in.Cursor = &grid.Point{X: col / 2, Y: row} // cells are two columns wide
+		}
+	}
 	r.Step(in)
 	return nil
 }
 
 func (r round) Render(_ context.Context, screen render.Screen) error {
+	*r.frame = render.CenterFrame(screen, 2*r.Width(), r.Height())
 	Draw(screen, r.Game)
 	return nil
 }
@@ -107,7 +120,7 @@ func (m Module) WithBoard(b session.Board) Module {
 func (m Module) Run(ctx context.Context) error {
 	newGame := func() *Game { return NewGame(Config{Levels: Levels}) }
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
-	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
+	return rt.Run(ctx, session.New(func() session.Round { return newRound(newGame()) }, session.WithBoard(m.board)))
 }
 
 var _ session.Helper = round{}

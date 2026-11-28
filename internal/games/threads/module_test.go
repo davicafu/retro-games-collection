@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/grid"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/session"
@@ -39,7 +40,7 @@ func typed(r rune) input.FrameInput {
 }
 
 func sessionOf(newGame func() *Game) *session.Session {
-	return session.New(func() session.Round { return round{newGame()} })
+	return session.New(func() session.Round { return newRound(newGame()) })
 }
 
 func update(t *testing.T, s *session.Session, frames ...input.FrameInput) {
@@ -136,5 +137,27 @@ func TestModuleRunRendersAndQuits(t *testing.T) {
 	snap := screen.Snapshot()
 	if !strings.Contains(snap, "Level 1") || !strings.Contains(snap, spriteSoft) || !strings.Contains(snap, spriteJoin) {
 		t.Fatalf("expected HUD, terrain and join on screen, got:\n%s", snap)
+	}
+}
+
+func TestATapPutsTheCursorOnTheTappedCell(t *testing.T) {
+	g := NewGame(Config{Levels: Levels})
+	s := sessionOf(func() *Game { return g })
+	screen := render.NewBufferScreen(80, 24)
+	ctx := context.Background()
+	if err := s.Render(ctx, screen); err != nil {
+		t.Fatal(err)
+	}
+	f := render.CenterFrame(screen, 2*g.Width(), g.Height())
+	for _, half := range []int{0, 1} { // a cell is two columns wide
+		x, y := f.Cell(2*5+half, 3)
+		if err := s.Update(ctx, input.FrameInput{Taps: []input.Point{{X: x, Y: y}}}); err != nil {
+			t.Fatal(err)
+		}
+		if got := g.Cursor(); got != (grid.Point{X: 5, Y: 3}) {
+			t.Fatalf("cursor after a tap on half %d = %+v, want 5,3", half, got)
+		}
+		x, y = f.Cell(0, 0)
+		s.Update(ctx, input.FrameInput{Taps: []input.Point{{X: x, Y: y}}})
 	}
 }

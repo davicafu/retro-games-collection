@@ -337,3 +337,11 @@ func TestHelpKeyGoesToARoundWithoutHelp(t *testing.T) {
 		t.Fatalf("round updates = %d, want the frame passed on", r.updates)
 	}
 }
+
+func TestATapClosesTheHelp(t *testing.T) {
+	s := New(func() Round { return &helpRound{} })
+	update(t, s, press(input.ActionHelp), input.FrameInput{Taps: []input.Point{{X: 1, Y: 1}}})
+	if _, open := s.Overlay(); open {
+		t.Fatal("a tap must close the help")
+	}
+}

@@ -21,10 +21,14 @@ const (
 )
 
 // round adapts Game to session.Round: the arrows (and WASD) move the
-// crosshair and space fires.
+// crosshair and space fires; a tap on the sky aims there and fires. frame
+// is where the last render put the playfield, to find the tapped cell.
 type round struct {
 	*Game
+	frame *render.Frame
 }
+
+func newRound(g *Game) round { return round{Game: g, frame: new(render.Frame)} }
 
 func (r round) Update(_ context.Context, frame input.FrameInput) error {
 	var in Input
@@ -43,11 +47,17 @@ func (r round) Update(_ context.Context, frame input.FrameInput) error {
 		}
 	}
 	in.MoveX, in.MoveY = max(-1, min(in.MoveX, 1)), max(-1, min(in.MoveY, 1))
+	if n := len(frame.Taps); n > 0 {
+		if col, row, ok := r.frame.At(frame.Taps[n-1].X, frame.Taps[n-1].Y); ok {
+			in.Aim, in.Fire = &Cell{Col: col, Row: row}, true
+		}
+	}
 	r.Step(in)
 	return nil
 }
 
 func (r round) Render(_ context.Context, screen render.Screen) error {
+	*r.frame = render.CenterFrame(screen, r.Cols(), r.Rows())
 	Draw(screen, r.Game)
 	return nil
 }
@@ -93,7 +103,7 @@ func (m Module) Run(ctx context.Context) error {
 		return NewGame(Config{Cols: playfieldCols, Rows: playfieldRows, Rand: m.rng})
 	}
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
-	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
+	return rt.Run(ctx, session.New(func() session.Round { return newRound(newGame()) }, session.WithBoard(m.board)))
 }
 
 var _ session.Helper = round{}

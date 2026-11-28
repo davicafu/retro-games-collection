@@ -406,8 +406,23 @@ body.touch.playing .pad {
 
 body.touch .hint { display: none; }
 
-/* Upright, the board sits right above the pad, near the thumbs. */
-body.touch .stage { align-items: flex-end; }
+/* The phone's keyboard types into a box kept out of sight; its 16px font
+   stops phones zooming in on it. */
+.type-box {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  font-size: 16px;
+  border: 0;
+  padding: 0;
+}
+
+/* Upright, the board sits right above the pad, near the thumbs; fingers on
+   it tap and swipe instead of scrolling. */
+body.touch .stage { align-items: flex-end; touch-action: none; }
 
 /* Sideways, the d-pad and the buttons flank the board. */
 @media (orientation: landscape) {
@@ -502,7 +517,7 @@ body.touch .game .sideways-tag { display: block; }
   font-size: 0.9rem;
 }
 
-.buttons button.pause {
+.buttons button.small {
   min-width: 48px;
   height: 48px;
   border-color: var(--muted);

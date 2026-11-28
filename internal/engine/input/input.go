@@ -24,7 +24,12 @@ const (
 type FrameInput struct {
 	Actions []Action
 	Text    []rune
+	// Taps are the screen cells touched or clicked, in order.
+	Taps []Point
 }
+
+// Point is a screen cell: its column and row from the top left.
+type Point struct{ X, Y int }
 
 // RuneAction is the action a typed character stands for, or "" when it
 // stands for none: WASD move, space selects, Q quits, P pauses, U undoes,
@@ -73,7 +78,7 @@ func WithoutTyping(f FrameInput) FrameInput {
 			}
 		}
 	}
-	return FrameInput{Actions: actions, Text: append([]rune(nil), f.Text...)}
+	return FrameInput{Actions: actions, Text: append([]rune(nil), f.Text...), Taps: append([]Point(nil), f.Taps...)}
 }
 
 type Provider interface {

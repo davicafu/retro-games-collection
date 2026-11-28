@@ -53,3 +53,17 @@ func TestChannelInput_DrainsAllOnPoll(t *testing.T) {
 		t.Fatalf("expected 0 after drain, got %d", len(fi.Actions))
 	}
 }
+
+func TestChannelInputPassesTapsInOrderWithTheKeys(t *testing.T) {
+	ch := NewChannelInput(4)
+	ch.Tap(3, 4)
+	ch.Send(ActionUp)
+	ch.Tap(10, 2)
+	got := ch.Poll()
+	if len(got.Taps) != 2 || got.Taps[0] != (Point{X: 3, Y: 4}) || got.Taps[1] != (Point{X: 10, Y: 2}) {
+		t.Fatalf("taps = %v, want (3,4) then (10,2)", got.Taps)
+	}
+	if len(got.Actions) != 1 || got.Actions[0] != ActionUp || len(got.Text) != 0 {
+		t.Fatalf("keys = %v %q, want just up", got.Actions, string(got.Text))
+	}
+}

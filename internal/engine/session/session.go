@@ -181,7 +181,7 @@ func (s *Session) table() []overlay.Section {
 
 func (s *Session) updateOverlay(frame input.FrameInput) {
 	if s.help {
-		if len(frame.Actions) > 0 || len(frame.Text) > 0 {
+		if len(frame.Actions) > 0 || len(frame.Text) > 0 || len(frame.Taps) > 0 {
 			s.closeOverlay()
 		}
 		return

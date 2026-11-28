@@ -47,3 +47,19 @@ func TestFrameDrawWritesThePaddedHUDARowAboveTheBox(t *testing.T) {
 		t.Fatalf("frame =\n%s\nwant\n%s", got, want)
 	}
 }
+
+func TestFrameAtFindsThePlayfieldCellOfAScreenCell(t *testing.T) {
+	f := CenterFrame(NewBufferScreen(40, 20), 10, 6)
+	for _, c := range [][2]int{{0, 0}, {9, 5}, {4, 2}} {
+		x, y := f.Cell(c[0], c[1])
+		if col, row, ok := f.At(x, y); !ok || col != c[0] || row != c[1] {
+			t.Errorf("At(Cell(%d,%d)) = %d,%d,%v", c[0], c[1], col, row, ok)
+		}
+	}
+	for _, c := range [][2]int{{-1, 0}, {10, 0}, {0, -1}, {0, 6}} {
+		x, y := f.Cell(c[0], c[1])
+		if _, _, ok := f.At(x, y); ok {
+			t.Errorf("At(Cell(%d,%d)) is on the border or outside, want not ok", c[0], c[1])
+		}
+	}
+}

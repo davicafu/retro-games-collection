@@ -398,6 +398,7 @@ function setPlaying(on) {
 }
 
 function ended(error) {
+  typeBox.blur();
   releaseKeys();
   releaseTouch();
   document.body.classList.remove("sideways");
@@ -515,6 +516,7 @@ function releaseKeys(key) {
 }
 
 document.addEventListener("keydown", (event) => {
+  if (event.target === typeBox) return; // the phone's keyboard, below
   if (event.ctrlKey || event.metaKey || event.altKey) {
     // In a game that takes typed text q is a letter, so ctrl+c leaves it,
     // as in the terminal.
@@ -641,16 +643,52 @@ for (const type of ["pointerup", "pointercancel"]) {
   });
 }
 
-// buildButtons lays out the game's buttons, then OK and pause, which every
-// game takes: enter confirms menus, escape pauses.
+// Taps and swipes on the board: a swipe is the arrow of its direction
+// (Snake, Leak, Sokoban), a tap or a click is sent as the cell it touched
+// (Patch aims and fires there, Threads moves its cursor; others ignore it).
+const SWIPE = 24; // px a finger travels for a swipe
+const stage = $(".stage");
+let boardPointer = null;
+
+stage.addEventListener("pointerdown", (event) => {
+  if (playing) boardPointer = { id: event.pointerId, x: event.clientX, y: event.clientY };
+});
+stage.addEventListener("pointercancel", () => {
+  boardPointer = null;
+});
+stage.addEventListener("pointerup", (event) => {
+  if (!playing || event.pointerId !== boardPointer?.id) return;
+  const key = Pad.swipe(event.clientX - boardPointer.x, event.clientY - boardPointer.y, SWIPE);
+  boardPointer = null;
+  if (key) return void window.retroKey(key);
+  const r = board.getBoundingClientRect();
+  const col = Math.floor((event.clientX - r.left) / grid.cw);
+  const row = Math.floor((event.clientY - r.top) / grid.ch);
+  if (col >= 0 && row >= 0 && col < grid.cols && row < grid.rows) window.retroTap(col, row);
+});
+
+// buildButtons lays out the game's buttons, then OK, the keyboard and
+// pause, which every game takes: enter confirms menus, the keyboard types a
+// name for the high scores (and Hack's commands), escape pauses.
 function buildButtons(game) {
   const box = $("#buttons");
   box.replaceChildren();
+  const keyboard = document.createElement("button");
+  keyboard.textContent = "ABC";
+  keyboard.className = game.typing ? "" : "small";
+  keyboard.tabIndex = -1;
+  keyboard.setAttribute("aria-label", "Keyboard");
+  // The phone opens its keyboard only for a focus inside a tap.
+  keyboard.addEventListener("click", () => {
+    if (document.activeElement === typeBox) typeBox.blur();
+    else typeBox.focus();
+  });
   for (const { label, key } of [...game.buttons, { label: "OK", key: "Enter" }, { label: "❚❚", key: "Escape" }]) {
+    if (key === "Escape") box.append(keyboard);
     const b = document.createElement("button");
     b.textContent = label;
     b.tabIndex = -1;
-    if (key === "Escape") b.className = "pause";
+    if (key === "Escape") b.className = "small";
     b.addEventListener("pointerdown", (event) => {
       event.preventDefault();
       b.setPointerCapture(event.pointerId);
@@ -667,6 +705,33 @@ function buildButtons(game) {
     box.append(b);
   }
 }
+
+// The phone's keyboard types into typeBox, which is kept holding one space:
+// whatever comes after it is sent letter by letter, and losing it is a
+// backspace (a phone's keyboard does not send keys for those).
+// shortcut: a keyboard that composes words (autocorrect) may send a word at
+// once or retype it; fine for names and commands, a custom keypad otherwise.
+const typeBox = $("#type-box");
+const KEEP = " ";
+
+function resetTypeBox() {
+  typeBox.value = KEEP;
+  typeBox.setSelectionRange(KEEP.length, KEEP.length);
+}
+
+typeBox.addEventListener("focus", resetTypeBox);
+typeBox.addEventListener("input", () => {
+  const text = typeBox.value;
+  if (!text.startsWith(KEEP)) window.retroKey("Backspace");
+  else for (const ch of text.slice(KEEP.length)) window.retroKey(ch);
+  resetTypeBox();
+});
+typeBox.addEventListener("keydown", (event) => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    window.retroKey("Enter");
+  }
+});
 
 // ─── Start ─────────────────────────────────────────────────────────────────
 

@@ -11,6 +11,7 @@ type ChannelInput struct {
 type key struct {
 	action Action
 	r      rune
+	tap    *Point
 }
 
 // NewChannelInput creates a ChannelInput with the given buffer size.
@@ -23,6 +24,9 @@ func (c *ChannelInput) Send(action Action) { c.send(key{action: action}) }
 
 // Type queues a typed character with the action it stands for, if any.
 func (c *ChannelInput) Type(r rune) { c.send(key{action: RuneAction(r), r: r}) }
+
+// Tap queues a touch or click on screen cell (x, y).
+func (c *ChannelInput) Tap(x, y int) { c.send(key{tap: &Point{X: x, Y: y}}) }
 
 func (c *ChannelInput) send(k key) {
 	select {
@@ -42,6 +46,9 @@ func (c *ChannelInput) Poll() FrameInput {
 			}
 			if k.r != 0 {
 				frame.Text = append(frame.Text, k.r)
+			}
+			if k.tap != nil {
+				frame.Taps = append(frame.Taps, *k.tap)
 			}
 		default:
 			return frame

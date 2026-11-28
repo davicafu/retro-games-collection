@@ -63,3 +63,10 @@ func TestWithoutTypingDropsOneActionPerTypedCharacter(t *testing.T) {
 		t.Fatalf("the original frame must not change: %v", frame.Actions)
 	}
 }
+
+func TestWithoutTypingKeepsTheTaps(t *testing.T) {
+	got := WithoutTyping(FrameInput{Text: []rune{'q'}, Actions: []Action{ActionQuit}, Taps: []Point{{X: 1, Y: 2}}})
+	if len(got.Taps) != 1 || got.Taps[0] != (Point{X: 1, Y: 2}) {
+		t.Fatalf("taps = %v, want (1,2) kept", got.Taps)
+	}
+}

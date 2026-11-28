@@ -31,3 +31,10 @@ test("sliding the finger presses the new keys and lets go of the old", () => {
   assert.deepEqual(Pad.change(["ArrowUp", "ArrowRight"], ["ArrowDown"]), { press: ["ArrowDown"], release: ["ArrowUp", "ArrowRight"] });
   assert.deepEqual(Pad.change(["ArrowLeft"], []), { press: [], release: ["ArrowLeft"] });
 });
+
+test("a swipe on the board is the arrow of its main direction; a short one is a tap", () => {
+  assert.equal(Pad.swipe(-60, 10, 24), "ArrowLeft");
+  assert.equal(Pad.swipe(5, 40, 24), "ArrowDown");
+  assert.equal(Pad.swipe(30, -31, 24), "ArrowUp");
+  assert.equal(Pad.swipe(10, 10, 24), null);
+});

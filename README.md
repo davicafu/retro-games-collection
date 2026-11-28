@@ -245,13 +245,17 @@ records last only for the session.
 
 ## Web app (preview)
 
-The games also compile to WebAssembly and run in a browser: all twelve,
-with the keyboard, on a desktop-sized window. High scores and Hack's saved
+The games also compile to WebAssembly and run in a browser, with the
+keyboard or, on a phone, the fingers: a d-pad and each game's buttons, ABC
+for the phone's keyboard (Hack and high-score names), a tap on the board to
+aim in Patch or move the cursor in Threads, and swipes to turn. Games up to
+50 columns wide play upright; wider ones (Debris, Rack, Fork, Patch,
+Threads, Hack) ask to turn the phone sideways. High scores and Hack's saved
 run are kept in the browser's `localStorage` (in a private window, until the
 page reloads). In Hack, where `q` is a letter, `ctrl+c` leaves the game as
-in the terminal. The plan for touch controls, phone-sized screens and an
-installable app is in
-[`docs/2026-11-18-web-app`](docs/2026-11-18-web-app/feature.md).
+in the terminal. The plan is in
+[`docs/2026-11-18-web-app`](docs/2026-11-18-web-app/feature.md) and
+[`docs/2026-11-28-touch`](docs/2026-11-28-touch/feature.md).
 
 ```bash
 ./scripts/build-web.sh     # builds web/dist
