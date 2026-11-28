@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
@@ -16,7 +16,7 @@ import (
 
 func TestMapKeyToAction(t *testing.T) {
 	tests := []struct {
-		key  tea.KeyType
+		key  rune
 		want input.Action
 	}{
 		{tea.KeyUp, input.ActionUp},
@@ -25,7 +25,7 @@ func TestMapKeyToAction(t *testing.T) {
 		{tea.KeyRight, input.ActionRight},
 		{tea.KeyEnter, input.Action("")},
 		{tea.KeyEscape, input.Action("")},
-		{tea.KeyCtrlC, input.Action("")},
+		{'c', input.Action("")},
 		{0, input.Action("")}, // unknown
 	}
 
@@ -188,7 +188,7 @@ func TestMenuViewNamesTheGameEachOneIsLike(t *testing.T) {
 	m := New()
 	var view string
 	for m.cursor = range m.games {
-		view += m.menuView()
+		view += plain(m.menuView())
 	}
 	for _, want := range []string{
 		"Runner · Chrome Dino-like",
@@ -308,7 +308,7 @@ func TestUpdate_WindowSizeMsg(t *testing.T) {
 
 func TestUpdate_MenuKeyEnter(t *testing.T) {
 	m := New()
-	m2, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	m2, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	model := m2.(Model)
 	if model.state != statePlaying {
 		t.Fatalf("expected statePlaying after Enter, got %v", model.state)
@@ -323,7 +323,7 @@ func TestUpdate_MenuKeyEnter(t *testing.T) {
 
 func TestUpdate_MenuCtrlCQuits(t *testing.T) {
 	m := New()
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
+	_, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	if cmd == nil {
 		t.Fatal("expected quit cmd for Ctrl+C")
 	}
@@ -331,7 +331,7 @@ func TestUpdate_MenuCtrlCQuits(t *testing.T) {
 
 func TestUpdate_MenuEscapeQuits(t *testing.T) {
 	m := New()
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
+	_, cmd := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	if cmd == nil {
 		t.Fatal("expected quit cmd for Escape")
 	}
@@ -339,7 +339,7 @@ func TestUpdate_MenuEscapeQuits(t *testing.T) {
 
 func TestUpdate_MenuQQuits(t *testing.T) {
 	m := New()
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	_, cmd := m.Update(runeKey('q'))
 	if cmd == nil {
 		t.Fatal("expected quit cmd for 'q' in menu")
 	}
@@ -347,7 +347,7 @@ func TestUpdate_MenuQQuits(t *testing.T) {
 
 func TestUpdate_MenuQUpperQuits(t *testing.T) {
 	m := New()
-	_, cmd := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'Q'}})
+	_, cmd := m.Update(runeKey('Q'))
 	if cmd == nil {
 		t.Fatal("expected quit cmd for 'Q'")
 	}
@@ -418,7 +418,7 @@ func TestUpdate_PlayingArrowKeys(t *testing.T) {
 	m.chInput = input.NewChannelInput(4)
 
 	cases := []struct {
-		key  tea.KeyType
+		key  rune
 		want input.Action
 	}{
 		{tea.KeyUp, input.ActionUp},
@@ -428,7 +428,7 @@ func TestUpdate_PlayingArrowKeys(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		updated, _ := m.Update(tea.KeyMsg{Type: tc.key})
+		updated, _ := m.Update(tea.KeyPressMsg{Code: tc.key})
 		m = updated.(Model)
 	}
 
@@ -459,7 +459,7 @@ func TestUpdate_PlayingWASD(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{tc.r}})
+		updated, _ := m.Update(runeKey(tc.r))
 		m = updated.(Model)
 	}
 
@@ -480,7 +480,7 @@ func TestUpdate_PlayingFSendsFire(t *testing.T) {
 	m.chInput = input.NewChannelInput(4)
 
 	for _, r := range []rune{'f', 'F'} {
-		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		updated, _ := m.Update(runeKey(r))
 		m = updated.(Model)
 	}
 	fi := m.chInput.Poll()
@@ -495,7 +495,7 @@ func TestUpdate_PlayingGSendsGuides(t *testing.T) {
 	m.chInput = input.NewChannelInput(4)
 
 	for _, r := range []rune{'g', 'G'} {
-		updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{r}})
+		updated, _ := m.Update(runeKey(r))
 		m = updated.(Model)
 	}
 	fi := m.chInput.Poll()
@@ -509,7 +509,7 @@ func TestUpdate_PlayingWASDUpper(t *testing.T) {
 	m.state = statePlaying
 	m.chInput = input.NewChannelInput(4)
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'W'}})
+	updated, _ := m.Update(runeKey('W'))
 	m = updated.(Model)
 	fi := m.chInput.Poll()
 	if len(fi.Actions) != 1 || fi.Actions[0] != input.ActionUp {
@@ -522,11 +522,9 @@ func TestUpdate_PlayingSendsTypedTextAlongsideActions(t *testing.T) {
 	m.state = statePlaying
 	m.chInput = input.NewChannelInput(8)
 
-	for _, msg := range []tea.KeyMsg{
-		{Type: tea.KeyRunes, Runes: []rune{'l', 's'}},
-		{Type: tea.KeySpace, Runes: []rune{' '}},
-		{Type: tea.KeyRunes, Runes: []rune{'q'}},
-		{Type: tea.KeyBackspace},
+	for _, msg := range []tea.KeyPressMsg{
+		runeKey('l'), runeKey('s'), runeKey(' '), runeKey('q'),
+		{Code: tea.KeyBackspace},
 	} {
 		updated, _ := m.Update(msg)
 		m = updated.(Model)
@@ -551,7 +549,7 @@ func TestUpdate_PlayingEscapeSendsPause(t *testing.T) {
 	m.state = statePlaying
 	m.chInput = input.NewChannelInput(4)
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEscape})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
 	m = updated.(Model)
 	fi := m.chInput.Poll()
 	if len(fi.Actions) != 1 || fi.Actions[0] != input.ActionPause {
@@ -564,7 +562,7 @@ func TestUpdate_PlayingEnterSendsSelect(t *testing.T) {
 	m.state = statePlaying
 	m.chInput = input.NewChannelInput(4)
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyEnter})
+	updated, _ := m.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
 	m = updated.(Model)
 	fi := m.chInput.Poll()
 	if len(fi.Actions) != 1 || fi.Actions[0] != input.ActionSelect {
@@ -577,7 +575,7 @@ func TestUpdate_PlayingPSendsPause(t *testing.T) {
 	m.state = statePlaying
 	m.chInput = input.NewChannelInput(4)
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'p'}})
+	updated, _ := m.Update(runeKey('p'))
 	m = updated.(Model)
 	fi := m.chInput.Poll()
 	if len(fi.Actions) != 1 || fi.Actions[0] != input.ActionPause {
@@ -590,7 +588,7 @@ func TestUpdate_PlayingSpaceSendsSelect(t *testing.T) {
 	m.state = statePlaying
 	m.chInput = input.NewChannelInput(4)
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{' '}})
+	updated, _ := m.Update(runeKey(' '))
 	m = updated.(Model)
 	fi := m.chInput.Poll()
 	if len(fi.Actions) != 1 || fi.Actions[0] != input.ActionSelect {
@@ -603,7 +601,7 @@ func TestUpdate_PlayingQSendsQuit(t *testing.T) {
 	m.state = statePlaying
 	m.chInput = input.NewChannelInput(4)
 
-	updated, _ := m.Update(tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune{'q'}})
+	updated, _ := m.Update(runeKey('q'))
 	m = updated.(Model)
 	fi := m.chInput.Poll()
 	if len(fi.Actions) != 1 || fi.Actions[0] != input.ActionQuit {
@@ -617,7 +615,7 @@ func TestUpdate_PlayingCtrlCSendsQuit(t *testing.T) {
 	m.chInput = input.NewChannelInput(4)
 	m.gameCtrl = &gameController{cancel: func() {}}
 
-	upd, cmd := m.Update(tea.KeyMsg{Type: tea.KeyCtrlC})
+	upd, cmd := m.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
 	_ = upd.(Model)
 	if cmd != nil {
 		t.Fatal("expected nil cmd for Ctrl+C in playing")
@@ -686,7 +684,7 @@ func TestFrameBroadcaster_NonBlockingWhenFull(t *testing.T) {
 
 func TestMenuView_ContainsGameContent(t *testing.T) {
 	m := New()
-	view := m.View()
+	view := m.View().Content
 
 	checks := []string{
 		"CLI GAMES COLLECTION",
@@ -710,7 +708,7 @@ func TestPlayingView_StartingPlaceholder(t *testing.T) {
 	m.state = statePlaying
 	m.frame = ""
 
-	view := m.View()
+	view := m.View().Content
 	if !strings.Contains(view, "Starting...") {
 		t.Fatalf("expected 'Starting...' when no frame, got %q", view)
 	}
@@ -721,7 +719,7 @@ func TestPlayingView_ShowsFrameAndOverlay(t *testing.T) {
 	m.state = statePlaying
 	m.frame = "game-content"
 
-	view := m.View()
+	view := m.View().Content
 	if !strings.Contains(view, "game-content") {
 		t.Fatalf("expected view to contain frame content, got %q", view)
 	}
@@ -763,7 +761,7 @@ func TestPlayingView_ShowsControlsOfTheRunningGame(t *testing.T) {
 		m.state = statePlaying
 		m.frame = "game-content"
 
-		view := m.View()
+		view := m.View().Content
 		for _, hint := range want {
 			if !strings.Contains(view, hint) {
 				t.Fatalf("%s: view missing %q, got %q", name, hint, view)
@@ -813,14 +811,14 @@ func TestMenusAreCentredInTheTerminalAndNeverCutBelowTheirSize(t *testing.T) {
 	boxW, boxH := len([]rune(box[0])), len(box)
 
 	m := sized(100, 40)
-	if x, y := where(m.View()); x != (100-boxW)/2 || y != (40-boxH)/2 {
+	if x, y := where(m.View().Content); x != (100-boxW)/2 || y != (40-boxH)/2 {
 		t.Errorf("menu at %d,%d in 100x40, want %d,%d", x, y, (100-boxW)/2, (40-boxH)/2)
 	}
 	m.state = stateScores
-	if x, _ := where(m.View()); x != (100-boxW)/2 {
+	if x, _ := where(m.View().Content); x != (100-boxW)/2 {
 		t.Errorf("scores at column %d in 100 columns, want %d", x, (100-boxW)/2)
 	}
-	if x, y := where(sized(20, 10).View()); x != 0 || y != 0 {
+	if x, y := where(sized(20, 10).View().Content); x != 0 || y != 0 {
 		t.Errorf("menu at %d,%d in a terminal smaller than it, want 0,0", x, y)
 	}
 }

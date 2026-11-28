@@ -1,10 +1,9 @@
 package app
 
 import (
-	"os"
 	"path/filepath"
 
-	tea "github.com/charmbracelet/bubbletea"
+	tea "charm.land/bubbletea/v2"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
 	"github.com/davidbarreiro/cli-games-collection/internal/shell"
 )
@@ -22,13 +21,13 @@ const maxFPS = 120
 
 // RunShell starts the interactive shell (menu → game → menu loop).
 func RunShell() error {
-	_, err := tea.NewProgram(shell.New(withRecords()), tea.WithOutput(syncedOutput{os.Stdout}), tea.WithFPS(maxFPS)).Run()
+	_, err := tea.NewProgram(shell.New(withRecords()), tea.WithFPS(maxFPS)).Run()
 	return err
 }
 
 // RunGame starts a specific game directly, skipping the menu.
 func RunGame(game string) error {
-	_, err := tea.NewProgram(shell.NewWithGame(game, withRecords()), tea.WithOutput(syncedOutput{os.Stdout}), tea.WithFPS(maxFPS)).Run()
+	_, err := tea.NewProgram(shell.NewWithGame(game, withRecords()), tea.WithFPS(maxFPS)).Run()
 	return err
 }
 

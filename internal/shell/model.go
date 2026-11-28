@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/charmbracelet/lipgloss"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
@@ -121,7 +121,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		return m, nil
 
-	case tea.KeyMsg:
+	case tea.KeyPressMsg:
 		switch m.state {
 		case stateMenu:
 			return m.updateMenu(msg)
@@ -149,8 +149,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) updateMenu(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.Type {
+func (m Model) updateMenu(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch msg.Code {
 	case tea.KeyUp:
 		if m.cursor > 0 {
 			m.cursor--
@@ -165,7 +165,10 @@ func (m Model) updateMenu(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m, m.awaitGameEvent()
 		}
 		return m, nil
-	case tea.KeyCtrlC, tea.KeyEscape:
+	case tea.KeyEscape:
+		return m, tea.Quit
+	}
+	if msg.String() == "ctrl+c" {
 		return m, tea.Quit
 	}
 
@@ -201,8 +204,8 @@ func (m Model) savedLevel(entry catalog.Game) (int, bool) {
 }
 
 // updateScores moves between games' tables with ←→; esc, q or r go back.
-func (m Model) updateScores(msg tea.KeyMsg) Model {
-	switch msg.Type {
+func (m Model) updateScores(msg tea.KeyPressMsg) Model {
+	switch msg.Code {
 	case tea.KeyLeft:
 		m.scores = (m.scores + len(m.games) - 1) % len(m.games)
 	case tea.KeyRight:
@@ -218,8 +221,8 @@ func (m Model) updateScores(msg tea.KeyMsg) Model {
 }
 
 // updateResume picks Continue or New game with ↑↓ and enter; esc goes back.
-func (m Model) updateResume(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.Type {
+func (m Model) updateResume(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	switch msg.Code {
 	case tea.KeyUp:
 		m.newGame = false
 	case tea.KeyDown:
@@ -233,14 +236,15 @@ func (m Model) updateResume(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
-func (m Model) updatePlaying(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
-	switch msg.Type {
-	case tea.KeyCtrlC:
+func (m Model) updatePlaying(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if msg.String() == "ctrl+c" {
 		m.chInput.Send(input.ActionQuit)
 		if m.gameCtrl != nil {
 			m.gameCtrl.cancel()
 		}
 		return m, nil
+	}
+	switch msg.Code {
 	case tea.KeyEnter:
 		m.chInput.Send(input.ActionSelect)
 		return m, nil
@@ -248,21 +252,17 @@ func (m Model) updatePlaying(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		m.chInput.Send(input.ActionPause)
 		return m, nil
 	case tea.KeyUp, tea.KeyDown, tea.KeyLeft, tea.KeyRight:
-		m.chInput.Send(mapKeyToAction(msg.Type))
+		m.chInput.Send(mapKeyToAction(msg.Code))
 		return m, nil
 	}
 
 	// Typed characters: each arrives as text and as the action it stands
 	// for (input.RuneAction), so games keep WASD, Q, P and the rest.
 	switch {
-	case msg.Type == tea.KeyBackspace:
+	case msg.Code == tea.KeyBackspace:
 		m.chInput.Send(input.ActionBackspace)
-	case (msg.Type == tea.KeyRunes || msg.Type == tea.KeySpace) && !msg.Alt:
-		runes := msg.Runes
-		if msg.Type == tea.KeySpace && len(runes) == 0 {
-			runes = []rune{' '}
-		}
-		for _, r := range runes {
+	case msg.Text != "" && msg.Mod&(tea.ModAlt|tea.ModCtrl) == 0:
+		for _, r := range msg.Text {
 			m.chInput.Type(r)
 		}
 	}
@@ -341,7 +341,10 @@ func (m Model) awaitGameEvent() tea.Cmd {
 	}
 }
 
-func (m Model) View() string {
+func (m Model) View() tea.View { return tea.NewView(m.content()) }
+
+// content is the text of the current screen.
+func (m Model) content() string {
 	switch m.state {
 	case stateMenu:
 		return m.centred(m.menuView())
@@ -531,8 +534,8 @@ func (f *frameBroadcaster) Present() error {
 	return nil
 }
 
-func mapKeyToAction(kt tea.KeyType) input.Action {
-	switch kt {
+func mapKeyToAction(code rune) input.Action {
+	switch code {
 	case tea.KeyUp:
 		return input.ActionUp
 	case tea.KeyDown:
