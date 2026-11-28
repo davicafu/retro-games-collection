@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -97,5 +98,62 @@ func TestOnlyTheShipPaddleAndCrosshairGamesGlideWhileAKeyIsHeld(t *testing.T) {
 		if got := g.Glides; !reflect.DeepEqual(got, want[g.Key()]) {
 			t.Errorf("%s glides %v, want %v", g.Name, got, want[g.Key()])
 		}
+	}
+}
+
+// widthScreen notes, at each frame, the columns drawn on so far.
+type widthScreen struct {
+	*render.BufferScreen
+	mu          sync.Mutex
+	left, right int
+}
+
+func (s *widthScreen) Present() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, row := range s.Rows() {
+		for x, r := range row {
+			if r != ' ' && r != 0 {
+				s.left, s.right = min(s.left, x), max(s.right, x)
+			}
+		}
+	}
+	return nil
+}
+
+// drawnWidth plays g for a moment on a wide screen, opens its help and its
+// pause menu, and returns how many columns it drew on.
+func drawnWidth(g Game) int {
+	book, _ := records.Open("")
+	saves, _ := records.OpenSaves("")
+	l := Launch{Board: book.Board(g.Key())}
+	if g.Saved {
+		l.Save = saves.Slot(g.Key())
+	}
+	screen := &widthScreen{BufferScreen: render.NewBufferScreen(120, 30), left: 120, right: -1}
+	keys := input.NewChannelInput(4)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- g.Start(ctx, keys, screen, l) }()
+	time.Sleep(150 * time.Millisecond)
+	keys.Type('?')
+	time.Sleep(150 * time.Millisecond)
+	keys.Send(input.ActionPause)
+	keys.Send(input.ActionPause)
+	time.Sleep(150 * time.Millisecond)
+	cancel()
+	<-done
+	screen.mu.Lock()
+	defer screen.mu.Unlock()
+	return screen.right - screen.left + 1
+}
+
+func TestEachGameDrawsWithinTheWidthItDeclares(t *testing.T) {
+	for _, g := range Games() {
+		t.Run(g.Name, func(t *testing.T) {
+			if got := drawnWidth(g); got > g.Width || got < g.Width-2 {
+				t.Errorf("%s draws on %d columns, declares %d", g.Name, got, g.Width)
+			}
+		})
 	}
 }

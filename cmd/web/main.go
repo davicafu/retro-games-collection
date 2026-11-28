@@ -5,7 +5,8 @@
 //
 //	retroGames() lists the catalog: name, key, like, description, controls
 //	whether the game takes typed text, the keys it wants repeated
-//	steadily while held (held) and its touch buttons (buttons: label, key);
+//	steadily while held (held), its touch buttons (buttons: label, key)
+//	and the columns it draws on (width);
 //	retroStart(game, cols, rows, present, done) starts a game on a cols×rows
 //	grid, calls present(text, colors) for every frame and done(error) once
 //	it ends (an empty string when it ended normally);
@@ -50,7 +51,7 @@ func main() {
 			list = append(list, map[string]any{
 				"name": g.Name, "key": g.Key(), "like": g.Like,
 				"description": g.Description, "controls": g.Controls, "typing": g.Typing,
-				"held": toJS(web.HeldKeys(g.Glides)), "buttons": buttons(g.Buttons),
+				"held": toJS(web.HeldKeys(g.Glides)), "buttons": buttons(g.Buttons), "width": g.Width,
 			})
 		}
 		return list

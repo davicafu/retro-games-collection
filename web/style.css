@@ -406,6 +406,46 @@ body.touch.playing .pad {
 
 body.touch .hint { display: none; }
 
+/* Upright, the board sits right above the pad, near the thumbs. */
+body.touch .stage { align-items: flex-end; }
+
+/* Sideways, the d-pad and the buttons flank the board. */
+@media (orientation: landscape) {
+  body.touch.playing #play {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: "dpad stage buttons";
+    align-items: center;
+    gap: 12px;
+  }
+  body.touch.playing .pad { display: contents; }
+  body.touch.playing .dpad { grid-area: dpad; }
+  body.touch.playing .stage { grid-area: stage; height: 100%; align-items: center; }
+  body.touch.playing .buttons {
+    grid-area: buttons;
+    flex-direction: column;
+    flex-wrap: wrap;
+    max-height: 100%;
+    max-width: 150px;
+  }
+  body.touch.playing main { padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); }
+}
+
+/* A wide game held upright asks to be turned. */
+.rotate { display: none; }
+body.sideways .rotate {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  text-align: center;
+  font-size: 1.2rem;
+  color: var(--accent);
+}
+body.sideways :is(.stage, .pad) { display: none !important; }
+
+.game .sideways-tag { display: none; color: var(--muted); }
+body.touch .game .sideways-tag { display: block; }
+
 .dpad {
   position: relative;
   flex: none;

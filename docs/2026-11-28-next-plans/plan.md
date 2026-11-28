@@ -76,7 +76,26 @@ Suggested order, for the user to confirm:
 
 Frogger was dropped. It shares its lanes with Packet. What it has on top (moving freely in four directions, lanes moving sideways, being carried on the river) adds little to the engine.
 
+## 6. More games (chosen 2026-11-28)
+
+The user picked six more, all strong on a phone. Each is inspired by the genre only, with its own name and theme, like the rest.
+
+| Inspired by | What it adds to the engine |
+|---|---|
+| Minesweeper | Deduction and cascading reveal; a pointer-first game |
+| 2048 | Slide and merge on swipes |
+| Match-3 (Bejeweled) | Swapping pieces, cascades and combos |
+| Tower defense | Placing defences, paths, an economy; fits the network theme |
+| Pipe Mania | Connecting a route before the flow reaches it |
+| Pong / air hockey | An opponent that predicts trajectories; two players on one screen |
+
+Proposed before and not decided yet: Qix-inspired (claiming areas), Puzzle Bobble-inspired (aimed shots, hex grid), a roguelike (procedural dungeons, field of view). Dropped: Boulder Dash, Pinball, Centipede, chess or draughts. Tron was asked about (L4).
+
+Order: after touch controls (item 4), which come first.
+
 ## Log
 
 - **L1** (2026-11-28, user): "de los debris: creo que es meojr la primera opcoin proque va con los controles y recrea mejor ese tipo de juego no? / propuestas: 1. los controles tactiles si, son una de las cosas para la implementación en mobile, asi que tengo en cuenta 2. los efectos visaules tambien me parecen bien, nada que sobre cargue, sonidos tambien bien pero con la opcion en la m de mute y unmute (entiendo que para la tui tambien los tendria) 3. esos juegos no se a que haria referencia, dimelo que los busco y despues decidimos (lo ideal sería que aportasen algo nuevo, lo del frogger con trafico no seria como el packets ya? qu elo diferencia?"
 - **L2** (2026-11-28, user): "vale, me parecen bien los 3 juegos, bomberman me encantaba de pequeño, redacta todo en lproximos planes, porque voy a limpiar contexto"
+- **L3** (2026-11-28, user): "me encantan esas ayudas, metelas en el juego para que salgan con el comando de ayuda; / en el botnet todos tienen las mismas vidas, un poco raro no? / primero control tactil, dame mas opciones de juegos ademas de esos para priorizarlos"
+- **L4** (2026-11-28, user): "me parecia bien la implementacion del botnet. / los 3 perfectos pvan para adentro y los de muy bien tambien. / los demas nada. que es el tron? / centretate en lo tactil ahora para el movil, lo ideal seria que todos lo juegos se pudieran jugar bien en el movil. que se podria hacer con los juegos mas anchos que no se puedan adaptar?" Botnet keeps one hit per scanner.

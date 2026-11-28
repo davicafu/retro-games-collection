@@ -81,10 +81,17 @@ $("#change-style").addEventListener("click", chooseStyle);
 // ─── Grid layout ───────────────────────────────────────────────────────────
 
 // The grid is fixed when a game starts (the game lays itself out once);
-// the font scales to fit the stage whenever the window changes.
-function gridFor(stage) {
-  const narrow = stage.clientWidth < 640;
-  return { cols: narrow ? 44 : 80, rows: narrow ? 30 : 26 };
+// the font scales to fit the stage whenever the window changes. A narrow
+// screen gets just the columns the game draws on, so its cells are as big
+// as they can be; a game wider than UPRIGHT_COLS is played sideways.
+const UPRIGHT_COLS = 52;
+
+const wide = (game) => game.width + 2 > UPRIGHT_COLS;
+
+function gridFor(stage, game) {
+  const narrow = stage.clientWidth < 640 || coarse.matches;
+  if (!narrow || wide(game)) return { cols: 80, rows: 26 };
+  return { cols: Math.max(44, game.width + 2), rows: upright.matches ? 30 : 26 };
 }
 
 function fit() {
@@ -115,6 +122,7 @@ function fit() {
 
 window.addEventListener("resize", () => {
   if (!playing) return;
+  checkSideways();
   fit();
   if (track.frame) render();
 });
@@ -392,6 +400,7 @@ function setPlaying(on) {
 function ended(error) {
   releaseKeys();
   releaseTouch();
+  document.body.classList.remove("sideways");
   setPlaying(false);
   track.reset();
   status.textContent = error ? `The game stopped: ${error}` : "";
@@ -404,11 +413,12 @@ function play(game) {
   buildButtons(game);
   show("play");
   status.textContent = "";
-  grid = gridFor($(".stage"));
+  grid = gridFor($(".stage"), game);
   fit();
   setPlaying(true);
   const error = window.retroStart(game.key, grid.cols, grid.rows, present, ended);
-  if (error) ended(error);
+  if (error) return ended(error);
+  checkSideways();
 }
 
 // The launcher lists the catalog the Go side reports, in its order.
@@ -428,6 +438,12 @@ function listGames() {
       like.className = "like";
       like.textContent = `${game.like}-like`;
       button.append(like);
+    }
+    if (wide(game)) {
+      const sideways = document.createElement("small");
+      sideways.className = "sideways-tag";
+      sideways.textContent = "Play sideways";
+      button.append(sideways);
     }
     button.addEventListener("click", () => play(game));
     const item = document.createElement("li");
@@ -535,6 +551,7 @@ window.addEventListener("blur", () => {
 // send the keys the keyboard sends: glide keys repeat as held keys do, the
 // rest like a keyboard's own auto-repeat, so every game plays unchanged.
 const coarse = window.matchMedia("(pointer: coarse)");
+const upright = window.matchMedia("(orientation: portrait)");
 const AUTO_DELAY = 400; // ms before a held button repeats, as a keyboard
 const AUTO_EVERY = 50; // ms between its repeats
 const autos = new Map(); // key -> timer of a non-glide key held on screen
@@ -549,6 +566,19 @@ coarse.addEventListener("change", () => {
   if (playing) fit();
 });
 showTouch();
+
+// checkSideways covers a wide game with a request to turn the phone while it
+// is held upright, and pauses it as the request appears.
+// shortcut: escape toggles pause, so a game the player had already paused
+// resumes under the request; a pause that only opens would need a new key.
+function checkSideways() {
+  const need = playing && coarse.matches && wide(running) && upright.matches;
+  if (need && !document.body.classList.contains("sideways")) {
+    releaseTouch();
+    window.retroKey("Escape");
+  }
+  document.body.classList.toggle("sideways", need);
+}
 
 function touchDown(key) {
   if (running?.held?.includes(key)) return holdKey(key);
