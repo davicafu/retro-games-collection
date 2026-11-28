@@ -109,3 +109,24 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the pieces, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Threads walk on their own from %s to the join %s", spriteFork, spriteJoin),
+			"Save as many as the HUD asks (Saved 3/5) to go on",
+		),
+		overlay.Text(
+			fmt.Sprintf("Move the cursor %s onto a thread and give it a job:", spriteCursor),
+			fmt.Sprintf("1 dig down %s, through %s but not metal %s", spriteDigger, spriteSoft, spriteMetal),
+			fmt.Sprintf("2 block %s: the others turn around", spriteBlocker),
+			fmt.Sprintf("3 build a rising step ahead %s", spriteBuilderRight),
+			"Each job has a few uses a level, counted in the HUD",
+			fmt.Sprintf("Threads die on %s, from a long fall or off the bottom", spriteFault),
+		),
+		overlay.Text("Arrows/WASD: cursor   1-3: jobs   R: retry (costs a life)", "P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

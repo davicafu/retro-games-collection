@@ -295,3 +295,45 @@ func TestARoundNotTypingKeepsLettersAsActions(t *testing.T) {
 		t.Fatalf("q must quit a round that is not typing")
 	}
 }
+
+// helpRound explains its game.
+type helpRound struct{ fakeRound }
+
+func (r *helpRound) Help() []overlay.Section {
+	return []overlay.Section{overlay.Text("Reach the exit")}
+}
+
+func TestHelpShowsTheRoundsHelpUntilAnyKeyAndPausesTheRound(t *testing.T) {
+	r := &helpRound{}
+	s := New(func() Round { return r })
+	update(t, s, press(input.ActionHelp))
+	o, ok := s.Overlay()
+	if !ok || o.Title() != "HELP" || o.Kind() != overlay.KindInfo {
+		t.Fatalf("overlay = %+v (open %v), want the HELP info overlay", o, ok)
+	}
+	if lines := o.Sections(); len(lines) == 0 || lines[0].Lines[0] != "Reach the exit" {
+		t.Fatalf("help sections = %+v, want the round's help first", lines)
+	}
+	update(t, s, input.FrameInput{}, press(input.ActionLeft))
+	if _, open := s.Overlay(); open {
+		t.Fatal("any key must close the help")
+	}
+	if r.updates != 0 {
+		t.Fatalf("round updated %d times while the help was open or closing, want 0", r.updates)
+	}
+	update(t, s, press(input.ActionLeft))
+	if r.updates != 1 || s.ShouldQuit() {
+		t.Fatalf("after the help the round plays on: updates %d, quit %v", r.updates, s.ShouldQuit())
+	}
+}
+
+func TestHelpKeyGoesToARoundWithoutHelp(t *testing.T) {
+	s, _ := newTestSession(0)
+	update(t, s, press(input.ActionHelp))
+	if _, open := s.Overlay(); open {
+		t.Fatal("a round without help opens no overlay")
+	}
+	if r := s.Round().(*fakeRound); r.updates != 1 {
+		t.Fatalf("round updates = %d, want the frame passed on", r.updates)
+	}
+}

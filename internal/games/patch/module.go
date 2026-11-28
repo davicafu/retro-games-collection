@@ -95,3 +95,22 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the pieces, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Keep your servers %s up: exploits %c fall from the top", spriteServer, glyphHeadHigh),
+			"The game ends when every server is down",
+		),
+		overlay.Text(
+			fmt.Sprintf("Move the crosshair %c and fire: the nearest uplink %s", glyphCrosshair, spriteUplink),
+			fmt.Sprintf("sends a patch that bursts %c%c where you aimed", glyphBurstCore, glyphBurstRim),
+			"A burst destroys every exploit in it, and they burst too",
+			fmt.Sprintf("Each uplink has %d patches a wave; aim ahead of an exploit", PatchesPerUplink),
+		),
+		overlay.Text("Arrows/WASD: aim   Space: fire", "P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

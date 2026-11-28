@@ -38,6 +38,13 @@ type OverTitler interface {
 	OverTitle() string
 }
 
+// Helper is optionally implemented by a Round that explains its game: ? or
+// H while playing shows Help in an overlay, with the round paused, until
+// any key is pressed. Rounds without it get those keys as usual.
+type Helper interface {
+	Help() []overlay.Section
+}
+
 // Ranked is optionally implemented by a Round whose result goes on its
 // game's high score table; the name is asked by the Session.
 type Ranked interface {
@@ -72,6 +79,7 @@ type Session struct {
 	round    Round
 	overlay  *overlay.Model
 	paused   bool
+	help     bool // the open overlay is the help
 	quit     bool
 
 	board Board
@@ -115,6 +123,11 @@ func (s *Session) Update(ctx context.Context, frame input.FrameInput) error {
 		case input.ActionPause:
 			s.openPause()
 			return nil
+		case input.ActionHelp:
+			if h, ok := s.round.(Helper); ok {
+				s.openHelp(h)
+				return nil
+			}
 		}
 	}
 
@@ -167,6 +180,12 @@ func (s *Session) table() []overlay.Section {
 }
 
 func (s *Session) updateOverlay(frame input.FrameInput) {
+	if s.help {
+		if len(frame.Actions) > 0 || len(frame.Text) > 0 {
+			s.closeOverlay()
+		}
+		return
+	}
 	for _, a := range frame.Actions {
 		switch a {
 		case input.ActionUp:
@@ -229,9 +248,16 @@ func (s *Session) openGameOver() {
 	s.overlay = &m
 }
 
+func (s *Session) openHelp(h Helper) {
+	m := overlay.NewInfo("HELP", append(h.Help(), overlay.Text("Press any key...")))
+	s.overlay = &m
+	s.help = true
+}
+
 func (s *Session) closeOverlay() {
 	s.overlay = nil
 	s.paused = false
+	s.help = false
 }
 
 // Render draws the round, then any open overlay on top of it.

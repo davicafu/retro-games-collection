@@ -85,3 +85,21 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the pieces, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Kill every watchdog %s %s, then reach the exit %s", spriteDaemon[KindWanderer], spriteDaemon[KindChaser], spriteExit),
+			fmt.Sprintf("%s chase you when they see you in a straight line", spriteDaemon[KindChaser]),
+		),
+		overlay.Text(
+			fmt.Sprintf("Bombs %s blow up in a cross after 2.5 s: they break", spriteBomb),
+			fmt.Sprintf("blocks %s (not %s), set off other bombs and kill you too", spriteBlock, spritePillar),
+			fmt.Sprintf("%s one more bomb at a time   %s longer blasts", spriteBombUp, spriteRangeUp),
+		),
+		overlay.Text("Arrows/WASD: move   Space: drop a bomb", "P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

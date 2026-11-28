@@ -81,9 +81,9 @@ func Games() []Game {
 		{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runDebrisGame},
 		{Name: "Rack", Like: "Donkey Kong", Description: "Climb the data center, grab the disks", Controls: "[arrows/WASD] walk/climb  [space] jump  [f] throw", Start: runRackGame},
 		{Name: "Defrag", Like: "Tetris", Description: "Fit the fragments, free the sectors", Controls: "[←→↓/ASD] move  [↑/W] rotate  [space] slam  [g] guides", Start: runDefragGame},
-		{Name: "Fork", Like: "Bomberman", Description: "Fork bomb the watchdogs, find the exit", Controls: "[arrows/WASD] move  [space] bomb", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runForkGame},
-		{Name: "Patch", Like: "Missile Command", Description: "Patch the exploits before they land", Controls: "[arrows/WASD] aim  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runPatchGame},
-		{Name: "Threads", Like: "Lemmings", Description: "Guide the threads to the join", Controls: "[arrows/WASD] cursor  [1-3] dig/block/build  [r] retry", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runThreadsGame},
+		{Name: "Fork", Like: "Bomberman", Description: "Fork bomb the watchdogs, find the exit", Controls: "[arrows/WASD] move  [space] bomb  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runForkGame},
+		{Name: "Patch", Like: "Missile Command", Description: "Patch the exploits before they land", Controls: "[arrows/WASD] aim  [space] fire  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runPatchGame},
+		{Name: "Threads", Like: "Lemmings", Description: "Guide the threads to the join", Controls: "[arrows/WASD] cursor  [1-3] jobs  [r] retry  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runThreadsGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Start: runHackGame},
 	}
 }
