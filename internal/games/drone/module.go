@@ -82,3 +82,20 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the masts, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Fly %c through the gaps between masts %c", glyphDrone, glyphMast),
+			"1 point per antenna passed",
+			"A mast or the ground ends it",
+			"It speeds up and the gaps narrow",
+			"Nothing moves until the first thrust",
+		),
+		overlay.Text("↑/W/Space: thrust"),
+		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

@@ -93,3 +93,19 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the debris, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Shoot the debris: large %s 20, medium %s 50, small %s 100", shapes[Large][0], shapes[Medium][0], shapes[Small][0]),
+			"Large pieces split in two mediums, mediums in two smalls",
+			fmt.Sprintf("A hit costs a life %c (you have 3); you come back shielded 2 s", glyphLife),
+			"Waves never end, each faster; the screen wraps at the edges",
+		),
+		overlay.Text("←→/AD: turn   ↑/W: thrust   ↓/S: brake   Space: fire"),
+		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

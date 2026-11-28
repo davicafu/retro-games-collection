@@ -92,3 +92,19 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal, the firewalls and the tokens, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Switch links to dodge the firewalls %c", glyphFirewall),
+			fmt.Sprintf("1 point per cell, tokens %c 50 more", glyphToken),
+			fmt.Sprintf("A firewall drops the packet %c: it ends", glyphPacket),
+			"It speeds up as you go",
+		),
+		overlay.Text("↑↓/WS: switch link"),
+		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

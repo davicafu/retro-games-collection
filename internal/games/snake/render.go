@@ -14,6 +14,11 @@ const (
 
 // Draw renders the HUD, the board in the common centred frame, the snake
 // in green and the food in red.
+const (
+	glyphBody = '█'
+	glyphFood = '•'
+)
+
 func Draw(screen render.Screen, score int, body []Position, food []Position) {
 	f := render.CenterFrame(screen, boardWidth, boardHeight)
 	f.Draw(screen, fmt.Sprintf("Score: %d", score))
@@ -22,9 +27,9 @@ func Draw(screen render.Screen, score int, body []Position, food []Position) {
 		screen.SetCell(x, y, render.Cell{Rune: glyph, Color: color})
 	}
 	for _, segment := range body {
-		put(segment, '█', render.ColorGreen)
+		put(segment, glyphBody, render.ColorGreen)
 	}
 	for _, item := range food {
-		put(item, '•', render.ColorRed)
+		put(item, glyphFood, render.ColorRed)
 	}
 }

@@ -83,3 +83,23 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal, the collectors and the malloc, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("You are %s: eat every byte %c", spriteLeak, glyphByte),
+			fmt.Sprintf("Bytes %c 10, mallocs %c 50 points", glyphByte, glyphMalloc),
+			fmt.Sprintf("Collectors %s %s %s cost a life %c", spriteCollector[KindTracer], spriteCollector[KindInterceptor], spriteCollector[KindWanderer], glyphLife),
+		),
+		overlay.Text(
+			fmt.Sprintf("A malloc makes them flee %s: eat", spriteFleeing),
+			"them for 100, 200, 400 points",
+			fmt.Sprintf("They blink %s as it wears off", spriteWearing),
+		),
+		overlay.Text("Arrows/WASD: move"),
+		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}

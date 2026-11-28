@@ -3,6 +3,7 @@ package breach
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/clock"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
@@ -98,4 +99,32 @@ func (m Module) Run(ctx context.Context) error {
 	}
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
+}
+
+var _ session.Helper = round{}
+
+// Help explains the goal, the blocks and the drops, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Clear every block on all 10 levels",
+			fmt.Sprintf("Bounce the virus up with your %s", strings.Repeat(string(glyphInjector), 3)),
+			fmt.Sprintf("Missing it costs a life %c (2 max)", glyphLife),
+		),
+		overlay.Text(
+			fmt.Sprintf("Blocks %s %s %s: 3, 2, 1 hits", block(glyphHP3), block(glyphHP2), block(glyphHP1)),
+			fmt.Sprintf("%s never breaks; 10 points a hit", block(glyphSolid)),
+		),
+		overlay.Text(
+			fmt.Sprintf("Catch drops: %c wider, %c a life,", glyphWide, glyphLife),
+			fmt.Sprintf("%c the virus sticks: aim, relaunch", glyphCatch),
+		),
+		overlay.Text("←→/AD: move   ↑/W/Space: launch"),
+		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
+
+// block is a block as it is drawn, filled with fill.
+func block(fill rune) string {
+	return string([]rune{glyphBlockL, fill, fill, glyphBlockR})
 }

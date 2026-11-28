@@ -96,3 +96,20 @@ func newRounds(rng Rand) func() session.Round {
 	guides := true
 	return func() session.Round { return round{Game: NewGame(Config{Rand: rng}), guides: &guides} }
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the scoring, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Fit the falling fragments %s", spriteFragment),
+			"Fill a row to free it: 1-4 rows at",
+			"once give 100, 400, 900, 1600 × level",
+			"It ends when a new one doesn't fit",
+			fmt.Sprintf("G: guides %s show where it lands", spriteShadow),
+		),
+		overlay.Text("←→/AD: move  ↑/W: rotate", "↓/S: drop  Space: slam"),
+		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}

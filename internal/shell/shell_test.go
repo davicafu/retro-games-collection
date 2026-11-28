@@ -748,9 +748,9 @@ func TestPlayingView_ShowsControlsOfTheRunningGame(t *testing.T) {
 		"Botnet":  {"[ESC] pause", "[q] quit", "[←→/AD] move", "[↑/W/space] fire"},
 		"Leak":    {"[ESC] pause", "[q] quit", "[arrows/WASD] move"},
 		"Packet":  {"[ESC] pause", "[q] quit", "[↑↓/WS] switch link"},
-		"Debris":  {"[ESC] pause", "[q] quit", "[←→/AD] turn", "[↑/W] thrust", "[↓/S] brake", "[space] fire"},
-		"Rack":    {"[ESC] pause", "[q] quit", "[arrows/WASD] walk/climb", "[space] jump", "[f] throw"},
-		"Defrag":  {"[ESC] pause", "[q] quit", "[←→↓/ASD] move", "[↑/W] rotate", "[space] slam", "[g] guides"},
+		"Debris":  {"[ESC] pause", "[q] quit", "[←→] turn", "[↑↓] thrust/brake", "[space] fire", "[?] help"},
+		"Rack":    {"[ESC] pause", "[q] quit", "[arrows] walk/climb", "[space] jump", "[f] throw", "[?] help"},
+		"Defrag":  {"[ESC] pause", "[q] quit", "[←→↓] move", "[↑] rotate", "[space] slam", "[?] help"},
 		"Hack":    {"[ESC] pause", "[ctrl+c] quit", "[enter] run", "[↑↓] history", "[arrows/space] breach"},
 	}
 	for name, want := range cases {

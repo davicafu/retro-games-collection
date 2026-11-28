@@ -89,3 +89,19 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal, the hazards and the wrenches, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Grab every disk %s (100), then reach the open door %s (500)", spriteDisk, spriteDoorOpen),
+			fmt.Sprintf("Cables %s and bots %s cost a life %c and restart the level", spriteCable, spriteBot, glyphLife),
+			fmt.Sprintf("Jump a cable for 50; a toolbox %s gives 3 wrenches %s", spriteToolbox, spriteWrench),
+			"Throw one along your row: a bot is 300, a cable 100",
+		),
+		overlay.Text(fmt.Sprintf("Arrows/WASD: walk and climb %s   Space: jump   F: throw", spriteLadder)),
+		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

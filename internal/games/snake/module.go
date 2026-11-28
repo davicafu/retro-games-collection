@@ -78,3 +78,18 @@ func (m Module) Run(ctx context.Context) error {
 		})}
 	}, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the snake, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Eat the food %c to grow %c by one", glyphFood, glyphBody),
+			"+1 point for each piece eaten",
+			"Hitting a wall or yourself ends it",
+		),
+		overlay.Text("Arrows/WASD: turn"),
+		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}

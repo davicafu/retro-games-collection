@@ -85,3 +85,19 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal and the obstacles, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Run as far as you can: 1 point per cell",
+			fmt.Sprintf("Jump over %c, duck under %c; a touch ends it", glyphGround, glyphFlying),
+			"Jump again in mid-air to go higher",
+			"The run speeds up as you go",
+		),
+		overlay.Text("↑/W/Space: jump   ↓/S: duck"),
+		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}

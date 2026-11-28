@@ -3,6 +3,7 @@ package catalog
 import (
 	"context"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -101,17 +102,20 @@ func TestOnlyTheShipPaddleAndCrosshairGamesGlideWhileAKeyIsHeld(t *testing.T) {
 	}
 }
 
-// widthScreen notes, at each frame, the columns drawn on so far.
+// widthScreen notes, at each frame, the columns drawn on so far and
+// whether a help screen was shown.
 type widthScreen struct {
 	*render.BufferScreen
 	mu          sync.Mutex
 	left, right int
+	help        bool
 }
 
 func (s *widthScreen) Present() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for _, row := range s.Rows() {
+		s.help = s.help || strings.Contains(string(row), "HELP")
 		for x, r := range row {
 			if r != ' ' && r != 0 {
 				s.left, s.right = min(s.left, x), max(s.right, x)
@@ -122,8 +126,9 @@ func (s *widthScreen) Present() error {
 }
 
 // drawnWidth plays g for a moment on a wide screen, opens its help and its
-// pause menu, and returns how many columns it drew on.
-func drawnWidth(g Game) int {
+// pause menu, and returns how many columns it drew on and whether the help
+// showed.
+func drawnWidth(g Game) (int, bool) {
 	book, _ := records.Open("")
 	saves, _ := records.OpenSaves("")
 	l := Launch{Board: book.Board(g.Key())}
@@ -145,14 +150,28 @@ func drawnWidth(g Game) int {
 	<-done
 	screen.mu.Lock()
 	defer screen.mu.Unlock()
-	return screen.right - screen.left + 1
+	return screen.right - screen.left + 1, screen.help
 }
 
 func TestEachGameDrawsWithinTheWidthItDeclares(t *testing.T) {
 	for _, g := range Games() {
 		t.Run(g.Name, func(t *testing.T) {
-			if got := drawnWidth(g); got > g.Width || got < g.Width-2 {
+			if got, _ := drawnWidth(g); got > g.Width || got < g.Width-2 {
 				t.Errorf("%s draws on %d columns, declares %d", g.Name, got, g.Width)
+			}
+		})
+	}
+}
+
+// Hack types ? and h as letters and has its own help command.
+func TestEveryGameButHackShowsItsHelp(t *testing.T) {
+	for _, g := range Games() {
+		if g.Typing {
+			continue
+		}
+		t.Run(g.Name, func(t *testing.T) {
+			if _, help := drawnWidth(g); !help {
+				t.Errorf("%s shows no HELP on ?", g.Name)
 			}
 		})
 	}

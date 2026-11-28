@@ -89,3 +89,20 @@ func (m Module) Run(ctx context.Context) error {
 	rt := runtime.New(runtime.Config{Clock: m.clock, Input: m.provider, Screen: m.screen})
 	return rt.Run(ctx, session.New(func() session.Round { return round{newGame()} }, session.WithBoard(m.board)))
 }
+
+var _ session.Helper = round{}
+
+// Help explains the goal, the scanners and the cover, drawn as they are on screen.
+func (r round) Help() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Shoot the scanners before they land",
+			fmt.Sprintf("%s 30   %s 20   %s 10 points", scannerSprites[KindHigh][0], scannerSprites[KindMid][0], scannerSprites[KindLow][0]),
+			fmt.Sprintf("Their shots %c on %s cost a life %c", glyphShotLow, spriteServer, glyphLife),
+			fmt.Sprintf("Proxies %c shield you, and wear out", glyphProxyFull),
+			"Waves come lower, faster, forever",
+		),
+		overlay.Text("←→/AD: move   ↑/W/Space: fire"),
+		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
