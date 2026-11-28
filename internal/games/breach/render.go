@@ -19,10 +19,22 @@ const (
 	glyphBlockL    = '▐'
 	glyphBlockR    = '▌'
 	glyphWide      = 'W'
+	glyphCatch     = 'C'
 	glyphLife      = '♥'
 
 	launchHint = "↑ to launch"
 )
+
+// Colours follow the collection: the player's pieces cyan, what it collects
+// yellow; blocks go from red to blue as they wear down.
+const (
+	colorInjector = render.ColorCyan
+	colorDrop     = render.ColorYellow
+	colorSolid    = render.ColorWhite
+)
+
+// colorHP is a block's colour by the hits it has left.
+var colorHP = [...]render.Color{1: render.ColorBlue, 2: render.ColorMagenta, 3: render.ColorRed}
 
 // Draw renders the HUD, firewall, drops, injector and virus.
 func Draw(screen render.Screen, g *Game) {
@@ -33,10 +45,15 @@ func Draw(screen render.Screen, g *Game) {
 	if g.WideLeft() > 0 {
 		hud += "   WIDE"
 	}
+	if g.Catching() {
+		hud += "   CATCH"
+	}
 	f.Draw(screen, hud)
 	// The banner goes first so game objects stay visible on top of it.
 	if !g.Launched() {
-		centred(screen, f, width, height-5, fmt.Sprintf("LEVEL %d", g.Level()))
+		if !g.Holding() {
+			centred(screen, f, width, height-5, fmt.Sprintf("LEVEL %d", g.Level()))
+		}
 		centred(screen, f, width, height-4, launchHint)
 	}
 
@@ -45,35 +62,38 @@ func Draw(screen render.Screen, g *Game) {
 	}
 	for _, d := range g.Drops() {
 		glyph := glyphLife
-		if d.Kind == PowerUpWide {
+		switch d.Kind {
+		case PowerUpWide:
 			glyph = glyphWide
+		case PowerUpCatch:
+			glyph = glyphCatch
 		}
-		set(screen, f, d.Col, d.Y/SubCells, glyph)
+		set(screen, f, d.Col, d.Y/SubCells, glyph, colorDrop)
 	}
 	x, w := g.Paddle()
 	for col := x; col < x+w; col++ {
-		set(screen, f, col, height-1, glyphInjector)
+		set(screen, f, col, height-1, glyphInjector, colorInjector)
 	}
 	if col, row := g.BallCell(); row < height {
 		glyph := glyphVirusHigh
 		if g.BallInLowerHalf() {
 			glyph = glyphVirusLow
 		}
-		set(screen, f, col, row, glyph)
+		set(screen, f, col, row, glyph, render.ColorDefault)
 	}
 }
 
 // drawBrick draws a block as ▐██▌, ▐▓▓▌ or ▐░░▌ for 3, 2 or 1 hits left,
 // and ▐╳╳▌ when indestructible; the edges keep neighbouring blocks distinct.
 func drawBrick(screen render.Screen, f render.Frame, b Brick) {
-	fill := glyphHP1
+	fill, color := glyphHP1, colorHP[1]
 	switch {
 	case b.Solid:
-		fill = glyphSolid
+		fill, color = glyphSolid, colorSolid
 	case b.HP >= 3:
-		fill = glyphHP3
+		fill, color = glyphHP3, colorHP[3]
 	case b.HP == 2:
-		fill = glyphHP2
+		fill, color = glyphHP2, colorHP[2]
 	}
 	for i := 0; i < BrickWidth; i++ {
 		glyph := fill
@@ -83,13 +103,13 @@ func drawBrick(screen render.Screen, f render.Frame, b Brick) {
 		case BrickWidth - 1:
 			glyph = glyphBlockR
 		}
-		set(screen, f, b.X+i, b.Y, glyph)
+		set(screen, f, b.X+i, b.Y, glyph, color)
 	}
 }
 
-func set(screen render.Screen, f render.Frame, col, row int, glyph rune) {
+func set(screen render.Screen, f render.Frame, col, row int, glyph rune, color render.Color) {
 	x, y := f.Cell(col, row)
-	render.SetCell(screen, x, y, glyph)
+	screen.SetCell(x, y, render.Cell{Rune: glyph, Color: color})
 }
 
 // centred writes text centred on a playfield row.

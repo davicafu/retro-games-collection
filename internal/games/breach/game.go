@@ -70,6 +70,9 @@ type Game struct {
 
 	paddleX   int
 	wideTicks int
+	catching  bool // a Catch waits for the virus to land
+	holding   bool // the virus is held where it landed, holdX sub-cells into the injector
+	holdX     int
 
 	glide glide.Glide
 
@@ -108,6 +111,11 @@ func (g *Game) Step(in Input) {
 	switch {
 	case g.launched:
 		g.moveBall()
+	case in.Launch && g.holding:
+		// Launched as if it bounced where it was held.
+		g.holding, g.launched = false, true
+		g.bounceOffPaddle()
+		g.moveBall()
 	case in.Launch:
 		g.launched = true
 		v := Diagonal.scaled(g.speed())
@@ -127,6 +135,7 @@ func (g *Game) loadLevel(i int) {
 	g.bricks = g.levels[i].Bricks()
 	g.drops = nil
 	g.wideTicks = 0
+	g.catching, g.holding = false, false
 	g.glide.Stop()
 	g.paddleX = (g.width - g.paddleWidth()) / 2
 	g.rideInjector()
@@ -164,11 +173,15 @@ func (g *Game) clampPaddle() {
 	g.paddleX = min(max(g.paddleX, 0), g.width-g.paddleWidth())
 }
 
-// rideInjector parks the virus on the cell above the injector's centre.
+// rideInjector parks the virus on the cell above the injector's centre, or
+// where a Catch holds it.
 func (g *Game) rideInjector() {
 	g.launched = false
 	g.vx, g.vy = 0, 0
 	g.bx = (g.paddleX+g.paddleWidth()/2)*SubCells + SubCells/2
+	if g.holding {
+		g.bx = g.paddleX*SubCells + min(max(g.holdX, 0), g.paddleWidth()*SubCells-1)
+	}
 	g.by = (g.paddleRow()-1)*SubCells + SubCells/2
 }
 
@@ -191,6 +204,10 @@ func (g *Game) moveBall() {
 	case ny/SubCells == g.paddleRow() && g.by/SubCells < g.paddleRow() && g.onPaddle(g.bx/SubCells):
 		// Only a virus entering the injector row from above bounces; one that
 		// already slipped past the injector's edge keeps falling.
+		if g.catching {
+			g.hold()
+			return
+		}
 		g.bounceOffPaddle()
 	case ny/SubCells >= g.height:
 		g.loseBall()
@@ -290,6 +307,10 @@ func (g *Game) Height() int          { return g.height }
 
 // WideLeft is the number of ticks the Wide power-up still lasts.
 func (g *Game) WideLeft() int { return g.wideTicks }
+
+// Catching reports a Catch waiting for the virus; Holding, the virus held.
+func (g *Game) Catching() bool { return g.catching }
+func (g *Game) Holding() bool  { return g.holding }
 
 // Level is the 1-based number of the level being played.
 func (g *Game) Level() int      { return g.level + 1 }

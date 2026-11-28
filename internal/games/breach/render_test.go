@@ -80,6 +80,33 @@ func TestDrawBlocksShowTheirStrength(t *testing.T) {
 	}
 }
 
+func TestDrawBlocksAreColouredByTheHitsLeft(t *testing.T) {
+	cases := []struct {
+		brick Brick
+		want  render.Color
+	}{
+		{Brick{X: 0, Y: 2, HP: 3}, render.ColorRed},
+		{Brick{X: 4, Y: 2, HP: 2}, render.ColorMagenta},
+		{Brick{X: 8, Y: 2, HP: 1}, render.ColorBlue},
+		{Brick{X: 12, Y: 2, Solid: true}, render.ColorWhite},
+	}
+	g := newTestGame()
+	for _, c := range cases {
+		g.bricks = append(g.bricks, c.brick)
+	}
+	screen := render.NewBufferScreen(80, 24)
+	Draw(screen, g)
+	colors := screen.Colors()
+	for _, c := range cases {
+		for i := 0; i < BrickWidth; i++ {
+			x, y := testFrame.Cell(c.brick.X+i, c.brick.Y)
+			if got := colors[y][x]; got != c.want {
+				t.Fatalf("block %+v cell %d colour = %d, want %d", c.brick, i, got, c.want)
+			}
+		}
+	}
+}
+
 func TestDrawLevelBannerAndLaunchHintOnlyBeforeLaunch(t *testing.T) {
 	g := NewGame(Config{Width: testWidth, Height: testHeight, Levels: Campaign})
 	g.level = 2
@@ -132,5 +159,25 @@ func TestVirusIsDrawnInTheHalfOfTheCellItIsIn(t *testing.T) {
 		if got := cellAt(drawRows(g), 10, 5); got != c.want {
 			t.Fatalf("sub-row %d: virus = %q, want %q", c.subRow, got, c.want)
 		}
+	}
+}
+
+func TestDrawCatchDropHUDAndHeldVirus(t *testing.T) {
+	g := newTestGame(farBrick)
+	g.drops = []Drop{{Col: 3, Y: 5*SubCells + SubCells/2, Kind: PowerUpCatch}}
+	if got := cellAt(drawRows(g), 3, 5); got != glyphCatch {
+		t.Fatalf("catch drop = %q, want %q", got, glyphCatch)
+	}
+
+	wide := NewGame(Config{Width: 40, Height: testHeight, Levels: Campaign})
+	wide.catching = true
+	if h := hud(drawRows(wide)); !strings.Contains(h, "CATCH") {
+		t.Fatalf("HUD %q missing CATCH while a Catch waits", h)
+	}
+
+	wide.catching, wide.holding = false, true
+	snap := string(drawRowsFlat(wide))
+	if strings.Contains(snap, "LEVEL 1") || !strings.Contains(snap, launchHint) {
+		t.Fatalf("a held virus shows the launch hint without the level banner:\n%s", snap)
 	}
 }

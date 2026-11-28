@@ -131,3 +131,63 @@ func TestCatchingWideAgainRefreshesItWithoutMovingTheInjector(t *testing.T) {
 		t.Fatalf("injector centre=%d wideLeft=%d, want centre 10 and a fresh %d", x+w/2, g.WideLeft(), WideTicks)
 	}
 }
+
+// landOnInjector drops a launched virus straight onto the injector, `from`
+// cells right of its left edge.
+func landOnInjector(g *Game, from int) {
+	for i := 0; i < PaddleGlide; i++ { // let the injector stop gliding
+		g.Step(Input{})
+	}
+	x, _ := g.Paddle()
+	place(g, x+from, paddleRow-2, 0, 120)
+	for i := 0; i < 20 && g.Launched(); i++ {
+		g.Step(Input{})
+	}
+}
+
+func TestCatchHoldsTheVirusWhereItLandsOnceThenLetsItBounce(t *testing.T) {
+	g := newTestGame(farBrick)
+	catchDrop(t, g, Drop{Col: 10, Y: 5 * SubCells, Kind: PowerUpCatch})
+	if !g.Catching() {
+		t.Fatalf("a caught Catch must wait for the virus")
+	}
+	landOnInjector(g, 1)
+	if g.Launched() || !g.Holding() || g.Catching() {
+		t.Fatalf("launched=%v holding=%v catching=%v, want the virus held and the Catch spent", g.Launched(), g.Holding(), g.Catching())
+	}
+	// It rides where it landed while the injector moves.
+	x, _ := g.Paddle()
+	held, _ := g.BallCell()
+	g.Step(Input{Move: 1})
+	g.Step(Input{})
+	nx, _ := g.Paddle()
+	if bx, _ := g.BallCell(); nx == x || bx-nx != held-x {
+		t.Fatalf("the held virus is %d cells into the injector, want %d", bx-nx, held-x)
+	}
+
+	// Launched from the left of the centre, it leaves up and to the left.
+	g.Step(Input{Launch: true})
+	if vx, vy := g.Velocity(); !g.Launched() || vx >= 0 || vy >= 0 {
+		t.Fatalf("launched=%v velocity=(%d,%d), want up and to the left", g.Launched(), vx, vy)
+	}
+
+	// Only one shot: the next landing bounces.
+	landOnInjector(g, 1)
+	if !g.Launched() || g.Holding() {
+		t.Fatalf("the second landing was held, want a bounce")
+	}
+}
+
+func TestACatchWaitsThroughALostVirus(t *testing.T) {
+	g := newTestGame(farBrick)
+	catchDrop(t, g, Drop{Col: 10, Y: 5 * SubCells, Kind: PowerUpCatch})
+	g.paddleX = testWidth - PaddleWidth
+	place(g, 0, paddleRow-1, 0, 120)
+	for i := 0; i < 20 && g.Launched(); i++ {
+		g.Step(Input{})
+	}
+	x, w := g.Paddle()
+	if bx, _ := g.BallCell(); g.Holding() || bx != x+w/2 || !g.Catching() {
+		t.Fatalf("after a lost virus: holding=%v at %d, catching=%v; want riding the centre %d with the Catch still waiting", g.Holding(), bx, g.Catching(), x+w/2)
+	}
+}

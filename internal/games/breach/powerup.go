@@ -11,6 +11,9 @@ type PowerUp int
 const (
 	PowerUpWide PowerUp = iota
 	PowerUpLife
+	// PowerUpCatch holds the virus the next time it lands on the injector,
+	// where it landed; the player moves and launches it. One shot.
+	PowerUpCatch
 	powerUpCount
 )
 
@@ -65,7 +68,18 @@ func (g *Game) apply(p PowerUp) {
 		}
 		g.wideTicks = WideTicks
 		g.clampPaddle()
+	case PowerUpCatch:
+		g.catching = true
 	}
+}
+
+// hold keeps the virus on the injector where it landed, spending the Catch.
+func (g *Game) hold() {
+	g.catching, g.holding = false, true
+	g.holdX = g.bx - g.paddleX*SubCells
+	g.launched = false
+	g.vx, g.vy = 0, 0
+	g.rideInjector()
 }
 
 // tickWide counts Wide down and narrows the injector around its centre when it ends.
