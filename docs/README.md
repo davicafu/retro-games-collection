@@ -38,6 +38,7 @@ One folder per feature, named `YYYY-MM-DD-<feature>`. This is the single home fo
 | 2026-11-18 | [web-app](2026-11-18-web-app/) | feature doc: specs, tasks, evidence, log |
 | 2026-11-28 | [game-polish](2026-11-28-game-polish/) | feature doc: specs, tasks, evidence, log |
 | 2026-11-28 | [next-plans](2026-11-28-next-plans/) | plan: Debris decision (with patch), effects, sound, touch, three new games |
+| 2026-11-28 | [fork](2026-11-28-fork/) | feature doc: specs, tasks, evidence, log |
 
 ## Historical notes
 
