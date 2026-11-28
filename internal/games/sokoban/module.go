@@ -61,8 +61,8 @@ type runSession struct {
 type runResult string
 
 const (
-	runResultCompleted runResult = "completada"
-	runResultAbandoned runResult = "abandonada"
+	runResultCompleted runResult = "completed"
+	runResultAbandoned runResult = "abandoned"
 )
 
 type runSummary struct {
@@ -340,27 +340,20 @@ func (m Module) runLevel(ctx context.Context, game *Game, levelIdx int, initialP
 	}
 }
 
-// drawLevel renders the game state with level info and elapsed time at the top.
+// drawLevel renders the level in the common frame, like every game: the
+// level, time and undos left above the map. The keys are listed with the
+// other games' controls.
 func (m Module) drawLevel(game *Game, levelIdx int, elapsed time.Duration, session *runSession) {
 	m.Screen.Clear()
+	f := render.CenterFrame(m.Screen, BoardCols, BoardRows)
+	f.Draw(m.Screen, fmt.Sprintf("Level %d/%d   Time %s   Undos %d", levelIdx+1, len(Levels), fmtClock(elapsed), session.remainingUndos))
+	DrawIn(m.Screen, f, game)
+}
 
-	// Header: Level, Time, Undo
-	undoStatus := session.remainingUndos > 0
-	var undoRune rune
-	if undoStatus {
-		undoRune = '↶'
-	} else {
-		undoRune = ' '
-	}
-	header := fmt.Sprintf("L%d/%d ⏱%s U:%d %c", levelIdx+1, len(Levels), fmtDuration(elapsed), session.remainingUndos, undoRune)
-	render.WriteText(m.Screen, 0, 0, header)
-
-	// Draw the game board offset by 1 row down
-	DrawAt(m.Screen, game, 0, 1)
-
-	// Dibujar indicadores en la parte inferior
-	hints := " [↑↓←→] Mover  [U] Deshacer  [P] Pausa  [?] Ayuda"
-	render.WriteText(m.Screen, 0, 22, hints)
+// fmtClock shows a level's time as minutes and seconds.
+func fmtClock(d time.Duration) string {
+	s := int(d / time.Second)
+	return fmt.Sprintf("%02d:%02d", s/60, s%60)
 }
 
 // showLevelComplete displays a completion message with elapsed time.
@@ -524,22 +517,22 @@ func sleepWithContext(ctx context.Context, d time.Duration) error {
 
 func (m Module) buildPauseOverlay(levelIdx int) gameoverlay.Model {
 	options := []gameoverlay.Option{
-		{ID: pauseOptionIDContinue, Label: "Continuar", Enabled: true},
-		{ID: pauseOptionIDRestart, Label: "Reiniciar (+5s)", Enabled: true},
+		{ID: pauseOptionIDContinue, Label: "Continue", Enabled: true},
+		{ID: pauseOptionIDRestart, Label: "Restart level (+5s)", Enabled: true},
 	}
 	if levelIdx < len(Levels)-1 {
-		options = append(options, gameoverlay.Option{ID: pauseOptionIDNextLevel, Label: "Pasar nivel (+25s)", Enabled: true})
+		options = append(options, gameoverlay.Option{ID: pauseOptionIDNextLevel, Label: "Skip level (+25s)", Enabled: true})
 	}
-	options = append(options, gameoverlay.Option{ID: pauseOptionIDQuit, Label: "Abandonar partida", Enabled: true})
+	options = append(options, gameoverlay.Option{ID: pauseOptionIDQuit, Label: "Menu", Enabled: true})
 
-	return gameoverlay.NewAction("PAUSA", []gameoverlay.Section{gameoverlay.Text("Juego pausado")}, options)
+	return gameoverlay.NewAction("PAUSED", nil, options)
 }
 
 func (m Module) buildHelpOverlay() gameoverlay.Model {
-	return gameoverlay.NewInfo("AYUDA", []gameoverlay.Section{
-		gameoverlay.Text("Objetivo: llevar cajas a objetivos (.)"),
-		gameoverlay.Text("WASD/Flechas: Mover", "U: Deshacer (4 por partida)", "P/ESC: Menú de pausa", "?/h: Esta ayuda", "Q: Salir al menú"),
-		gameoverlay.Text("Presiona cualquier tecla..."),
+	return gameoverlay.NewInfo("HELP", []gameoverlay.Section{
+		gameoverlay.Text("Push every box onto a target (▗▖)"),
+		gameoverlay.Text("Arrows/WASD: move", "U: undo (4 per run)", "P/ESC: pause", "?/H: this help", "Q: quit to the menu"),
+		gameoverlay.Text("Press any key..."),
 	})
 }
 
@@ -559,14 +552,14 @@ func (m Module) buildLevelCompleteOverlay(levelIdx int, elapsed time.Duration) g
 func (m Module) buildFinalSummaryOverlay(summary runSummary) gameoverlay.Model {
 	lines := make([]string, 0, len(summary.levelTimes)+5)
 	lines = append(lines,
-		fmt.Sprintf("Resultado: %s", summary.result),
-		fmt.Sprintf("Tiempo total: %s", fmtDuration(summary.totalTime)),
-		fmt.Sprintf("Niveles completados: %d/%d", summary.levelsCompleted, len(Levels)),
-		fmt.Sprintf("Undos usados: %d", summary.undosUsed),
-		fmt.Sprintf("Undos restantes: %d", summary.undosRemaining),
+		fmt.Sprintf("Result: %s", summary.result),
+		fmt.Sprintf("Total time: %s", fmtDuration(summary.totalTime)),
+		fmt.Sprintf("Levels completed: %d/%d", summary.levelsCompleted, len(Levels)),
+		fmt.Sprintf("Undos used: %d", summary.undosUsed),
+		fmt.Sprintf("Undos left: %d", summary.undosRemaining),
 	)
 	for i, t := range summary.levelTimes {
-		lines = append(lines, fmt.Sprintf("Nivel %d: %s", i+1, fmtDuration(t)))
+		lines = append(lines, fmt.Sprintf("Level %d: %s", i+1, fmtDuration(t)))
 	}
 	lines = append(lines, fmt.Sprintf("TOTAL: %s", fmtDuration(summary.totalTime)))
 	maxWidth := 0
@@ -580,9 +573,9 @@ func (m Module) buildFinalSummaryOverlay(summary runSummary) gameoverlay.Model {
 	}
 
 	return gameoverlay.NewAction(
-		"🎉 FIN DEL JUEGO!🎉",
+		"GAME COMPLETE",
 		[]gameoverlay.Section{gameoverlay.Text(lines...)},
-		[]gameoverlay.Option{{ID: summaryOptionIDBackToMenu, Label: "Volver al menú", Enabled: true}},
+		[]gameoverlay.Option{{ID: summaryOptionIDBackToMenu, Label: "Menu", Enabled: true}},
 	)
 }
 func padRightDisplay(s string, width int) string {
@@ -624,7 +617,7 @@ func fmtDuration(d time.Duration) string {
 // showTable shows the high score table until a key is pressed; the final
 // summary has no room left for it.
 func (m Module) showTable(ctx context.Context, table []string) error {
-	model := gameoverlay.NewInfo("HIGH SCORES", []gameoverlay.Section{gameoverlay.Text(table[1:]...), gameoverlay.Text("Pulsa una tecla...")})
+	model := gameoverlay.NewInfo("HIGH SCORES", []gameoverlay.Section{gameoverlay.Text(table[1:]...), gameoverlay.Text("Press any key...")})
 	for {
 		m.Screen.Clear()
 		gameoverlay.Draw(m.Screen, model)

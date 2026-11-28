@@ -1,75 +1,65 @@
 package sokoban
 
 import (
-	"fmt"
-
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/grid"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 )
 
-// Draw renders the game state to the screen in a single pass.
-// Clears the screen and renders at (0,0).
-func Draw(screen render.Screen, g *Game) {
-	screen.Clear()
-	DrawAt(screen, g, 0, 0)
-}
+// Every map cell is two columns wide, so it looks square, as in the other
+// grid games. Walls are shaded and boxes solid, so they tell apart without
+// colour too.
+const (
+	spriteWall   = "▓▓"
+	spriteTarget = "▗▖"
+	spriteBox    = "██"
+	spritePlayer = "▟▙"
 
-// DrawAt renders the game state at an offset position on screen.
-func DrawAt(screen render.Screen, g *Game, offsetX, offsetY int) {
-	// Pre-compute box and target positions for quick lookup
-	boxPositions := make(map[string]bool)
+	colorWall   = render.ColorBlue
+	colorTarget = render.ColorYellow
+	colorBox    = render.ColorYellow
+	colorPlaced = render.ColorGreen // a box on its target
+	colorPlayer = render.ColorCyan
+)
+
+// BoardCols and BoardRows size the playfield: the same for every level, as
+// in the other games, with room for the largest map (12×8 cells, two
+// columns each) and the HUD above it.
+const (
+	BoardCols = 36
+	BoardRows = 10
+)
+
+// DrawIn draws the map centred in the playfield of f.
+func DrawIn(screen render.Screen, f render.Frame, g *Game) {
+	left, top := (f.Width-2*g.Width)/2, (f.Height-g.Height)/2
+	boxes := make(map[grid.Point]bool, len(g.Boxes))
 	for _, b := range g.Boxes {
-		boxPositions[pointKey(b)] = true
+		boxes[b] = true
 	}
-
-	targetPositions := make(map[string]bool)
+	targets := make(map[grid.Point]bool, len(g.Targets))
 	for _, t := range g.Targets {
-		targetPositions[pointKey(t)] = true
+		targets[t] = true
 	}
-
-	width, height := screen.Size()
-
-	// Render each cell within the game bounds
-	for y := 0; y < height-offsetY; y++ {
-		for x := 0; x < width-offsetX; x++ {
+	for y := 0; y < g.Height; y++ {
+		for x := 0; x < g.Width; x++ {
 			p := grid.Point{X: x, Y: y}
-			// Skip coordinates outside the game area
-			if x >= g.Width || y >= g.Height {
+			sprite, color := "", render.ColorDefault
+			switch {
+			case g.Player == p:
+				sprite, color = spritePlayer, colorPlayer
+			case boxes[p] && targets[p]:
+				sprite, color = spriteBox, colorPlaced
+			case boxes[p]:
+				sprite, color = spriteBox, colorBox
+			case targets[p]:
+				sprite, color = spriteTarget, colorTarget
+			case g.isWall(p):
+				sprite, color = spriteWall, colorWall
+			default:
 				continue
 			}
-
-			r := ' ' // floor
-
-			// Check for wall
-			if g.isWall(p) {
-				r = '#'
-			}
-
-			// Check for target
-			if targetPositions[pointKey(p)] {
-				if boxPositions[pointKey(p)] {
-					r = '●'
-				} else {
-					r = '.'
-				}
-			} else if boxPositions[pointKey(p)] {
-				r = '$'
-			}
-
-			// Check for player
-			if g.Player == p {
-				if targetPositions[pointKey(p)] {
-					r = '+'
-				} else {
-					r = '@'
-				}
-			}
-
-			screen.SetCell(offsetX+x, offsetY+y, render.Cell{Rune: r})
+			sx, sy := f.Cell(left+2*x, top+y)
+			render.WriteColoredText(screen, sx, sy, sprite, color)
 		}
 	}
-}
-
-func pointKey(p grid.Point) string {
-	return fmt.Sprintf("%d,%d", p.X, p.Y)
 }

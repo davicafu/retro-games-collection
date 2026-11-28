@@ -3,6 +3,7 @@ package sokoban
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -202,10 +203,10 @@ func TestBuildHelpOverlayDescribesGlobalUndoPoolForRunMode(t *testing.T) {
 	model := module.buildHelpOverlay()
 
 	joined := strings.Join(sectionLines(model.Sections()), "\n")
-	if !strings.Contains(joined, "U: Deshacer (4 por partida)") {
+	if !strings.Contains(joined, "U: undo (4 per run)") {
 		t.Fatalf("expected help overlay to document 4 global undos per run, got %q", joined)
 	}
-	if strings.Contains(joined, "U: Deshacer (1 por nivel)") {
+	if strings.Contains(joined, "per level") {
 		t.Fatalf("expected help overlay to avoid outdated per-level undo copy, got %q", joined)
 	}
 }
@@ -265,12 +266,12 @@ func TestBuildFinalSummaryOverlayReportsRunMetrics(t *testing.T) {
 	})
 
 	joined := strings.Join(sectionLines(model.Sections()), "\n")
-	for _, expected := range []string{"Resultado: abandonada", "Tiempo total: 00:45.000", "Niveles completados: 3/10", "Undos usados: 3", "Undos restantes: 1"} {
+	for _, expected := range []string{"Result: abandoned", "Total time: 00:45.000", "Levels completed: 3/10", "Undos used: 3", "Undos left: 1"} {
 		if !strings.Contains(joined, expected) {
 			t.Fatalf("expected final summary to include %q, got %q", expected, joined)
 		}
 	}
-	if strings.Contains(joined, "Nivel alcanzado") {
+	if strings.Contains(joined, "Level reached") {
 		t.Fatalf("expected final summary to omit nivel alcanzado, got %q", joined)
 	}
 }
@@ -311,7 +312,7 @@ func TestBuildFinalSummaryOverlayUsesNormalizedTitleSpacing(t *testing.T) {
 		levelTimes:      []time.Duration{time.Second, 2 * time.Second},
 	})
 
-	if got := model.Title(); got != "🎉 FIN DEL JUEGO!🎉" {
+	if got := model.Title(); got != "GAME COMPLETE" {
 		t.Fatalf("expected normalized title spacing, got %q", got)
 	}
 }
@@ -327,7 +328,7 @@ func TestDrawLevelHeaderShowsGlobalUndoCount(t *testing.T) {
 
 	module.drawLevel(game, 0, 12*time.Second, session)
 	snapshot := module.Screen.(*render.BufferScreen).Snapshot()
-	if !strings.Contains(snapshot, "U:4") {
+	if !strings.Contains(snapshot, "Undos 4") {
 		t.Fatalf("expected HUD to show remaining global undos, got %q", snapshot)
 	}
 }
@@ -427,7 +428,7 @@ func TestShowHelpOverlayDismissesAndRedrawsLevel(t *testing.T) {
 	}
 
 	snapshot := trackedScreen.Snapshot()
-	if !strings.Contains(snapshot, "L1/") {
+	if !strings.Contains(snapshot, "Level 1/") {
 		t.Fatalf("expected gameplay header to be redrawn after help dismiss, got %q", snapshot)
 	}
 }
@@ -1226,5 +1227,53 @@ func TestTheTableScreenWaitsForAKey(t *testing.T) {
 	}
 	if out := screen.Snapshot(); !strings.Contains(out, "HIGH SCORES") || !strings.Contains(out, "1. bo") || !strings.Contains(out, "01:01") {
 		t.Fatalf("the table screen:\n%s", out)
+	}
+}
+
+func TestDrawLevelUsesTheCommonFrameWithTheHUDAboveIt(t *testing.T) {
+	game, err := ParseLevelString(Levels[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	screen := render.NewBufferScreen(80, 26)
+	session := newRunSession(len(Levels))
+	session.remainingUndos = 4
+	Module{Screen: screen}.drawLevel(game, 0, 12*time.Second, session)
+	rows, colors := screen.Rows(), screen.Colors()
+
+	f := render.CenterFrame(screen, BoardCols, BoardRows)
+	hud := strings.TrimSpace(string(rows[f.Y]))
+	if want := fmt.Sprintf("Level 1/%d   Time 00:12   Undos 4", len(Levels)); hud != want {
+		t.Errorf("HUD = %q, want %q", hud, want)
+	}
+	if strings.TrimSpace(string(rows[f.Y+1])) != "" {
+		t.Errorf("row between the HUD and the box = %q, want blank", string(rows[f.Y+1]))
+	}
+	if x, y := f.Cell(-1, -1); rows[y][x] != '┌' {
+		t.Errorf("box corner at (%d,%d) = %q, want ┌", x, y, rows[y][x])
+	}
+	// Every map cell is two columns wide, drawn in its colour.
+	want := map[rune]render.Color{'▓': colorWall, '█': colorBox, '▟': colorPlayer}
+	seen := map[rune]bool{}
+	for row := 0; row < BoardRows; row++ {
+		for col := 0; col < BoardCols; col++ {
+			x, y := f.Cell(col, row)
+			if c, ok := want[rows[y][x]]; ok {
+				seen[rows[y][x]] = true
+				if colors[y][x] != c {
+					t.Errorf("%q at (%d,%d) in colour %v, want %v", rows[y][x], x, y, colors[y][x], c)
+				}
+			}
+		}
+	}
+	for r := range want {
+		if !seen[r] {
+			t.Errorf("no %q drawn on the first level", r)
+		}
+	}
+	for _, old := range []string{"#", "$", "@", "Deshacer"} {
+		if strings.Contains(screen.Snapshot(), old) {
+			t.Errorf("the screen still shows %q", old)
+		}
 	}
 }

@@ -747,7 +747,7 @@ func TestEveryGamesControlsHintFitsTheTerminal(t *testing.T) {
 func TestPlayingView_ShowsControlsOfTheRunningGame(t *testing.T) {
 	cases := map[string][]string{
 		"Snake":   {"[ESC] pause", "[q] quit", "[arrows/WASD] move"},
-		"Sokoban": {"[ESC] pause", "[q] quit", "[arrows/WASD] move"},
+		"Sokoban": {"[ESC] pause", "[q] quit", "[arrows/WASD] move", "[u] undo", "[?] help"},
 		"Runner":  {"[ESC] pause", "[q] quit", "[↑/W/space] jump", "[↓/S] duck"},
 		"Drone":   {"[ESC] pause", "[q] quit", "[↑/W/space] thrust"},
 		"Breach":  {"[ESC] pause", "[q] quit", "[←→/AD] move", "[↑/W/space] launch"},

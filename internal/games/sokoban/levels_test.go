@@ -140,3 +140,15 @@ func TestLevel7HasNoBoxesPinnedUnderTopWall(t *testing.T) {
 		}
 	}
 }
+
+func TestEveryLevelFitsTheBoard(t *testing.T) {
+	for i, l := range Levels {
+		g, err := ParseLevelString(l)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if 2*g.Width > BoardCols || g.Height > BoardRows {
+			t.Errorf("level %d is %d×%d cells, the board holds %d×%d", i+1, g.Width, g.Height, BoardCols/2, BoardRows)
+		}
+	}
+}

@@ -68,7 +68,7 @@ func Games() []Game {
 	sides := []input.Action{input.ActionLeft, input.ActionRight}
 	return []Game{
 		{Name: "Snake", Description: "Navigate, eat, survive", Controls: "[arrows/WASD] move", Start: runSnakeGame},
-		{Name: "Sokoban", Description: "Push boxes to their targets", Controls: "[arrows/WASD] move", Start: runSokobanGame},
+		{Name: "Sokoban", Description: "Push boxes to their targets", Controls: "[arrows/WASD] move  [u] undo  [?] help", Start: runSokobanGame},
 		{Name: "Runner", Like: "Chrome Dino", Description: "Jump, duck, keep running", Controls: "[↑/W/space] jump  [↓/S] duck", Start: runRunnerGame},
 		{Name: "Drone", Like: "Flappy Bird", Description: "Fly between the antennas", Controls: "[↑/W/space] thrust", Start: runDroneGame},
 		{Name: "Breach", Like: "Breakout", Description: "Infect your way through the firewall", Controls: "[←→/AD] move  [↑/W/space] launch", Glides: sides, Start: runBreachGame},
