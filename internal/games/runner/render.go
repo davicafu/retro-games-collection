@@ -17,13 +17,16 @@ const (
 	glyphGround     = '▓'
 	glyphFlying     = '▒'
 	glyphGroundLine = '═'
+
+	colorPlayer   = render.ColorCyan
+	colorObstacle = render.ColorRed
 )
 
 // set draws a glyph at playfield column x and height h above the ground.
 // Height -1 is the ground line, the box's bottom border.
-func set(screen render.Screen, f render.Frame, x, h int, glyph rune) {
+func set(screen render.Screen, f render.Frame, x, h int, glyph rune, color render.Color) {
 	sx, sy := f.Cell(x, skyHeight-1-h)
-	render.SetCell(screen, sx, sy, glyph)
+	screen.SetCell(sx, sy, render.Cell{Rune: glyph, Color: color})
 }
 
 // Draw renders the HUD, playfield, obstacles and player.
@@ -34,7 +37,7 @@ func Draw(screen render.Screen, g *Game) {
 
 	// The box's bottom edge doubles as the ground line.
 	for x := 0; x < width; x++ {
-		set(screen, f, x, -1, glyphGroundLine)
+		set(screen, f, x, -1, glyphGroundLine, render.ColorDefault)
 	}
 
 	for _, o := range g.Obstacles() {
@@ -54,7 +57,7 @@ func drawObstacle(screen render.Screen, f render.Frame, o Obstacle, width int) {
 		}
 		for h := 0; h < skyHeight; h++ {
 			if o.occupies(h) {
-				set(screen, f, x, h, glyph)
+				set(screen, f, x, h, glyph, colorObstacle)
 			}
 		}
 	}
@@ -62,9 +65,9 @@ func drawObstacle(screen render.Screen, f render.Frame, o Obstacle, width int) {
 
 func drawPlayer(screen render.Screen, f render.Frame, g *Game) {
 	if g.Ducking() {
-		set(screen, f, g.PlayerX(), 0, glyphDuck)
+		set(screen, f, g.PlayerX(), 0, glyphDuck, colorPlayer)
 		return
 	}
-	set(screen, f, g.PlayerX(), g.PlayerHeight(), glyphBody)
-	set(screen, f, g.PlayerX(), g.PlayerHeight()+1, glyphHead)
+	set(screen, f, g.PlayerX(), g.PlayerHeight(), glyphBody, colorPlayer)
+	set(screen, f, g.PlayerX(), g.PlayerHeight()+1, glyphHead, colorPlayer)
 }

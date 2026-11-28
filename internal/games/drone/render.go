@@ -14,13 +14,16 @@ const (
 	glyphGround   = '═'
 
 	takeOffHint = "Thrust to take off"
+
+	colorDrone = render.ColorCyan
+	colorMast  = render.ColorGreen
 )
 
 // set draws a glyph at playfield column x and sky row; the row equal to the
 // sky height is the ground line, the box's bottom border.
-func set(screen render.Screen, f render.Frame, x, row int, glyph rune) {
+func set(screen render.Screen, f render.Frame, x, row int, glyph rune, color render.Color) {
 	sx, sy := f.Cell(x, row)
-	render.SetCell(screen, sx, sy, glyph)
+	screen.SetCell(sx, sy, render.Cell{Rune: glyph, Color: color})
 }
 
 // Draw renders the HUD, playfield, antennas and drone.
@@ -35,14 +38,14 @@ func Draw(screen render.Screen, g *Game) {
 
 	// The box's bottom edge doubles as the ground line.
 	for x := 0; x < width; x++ {
-		set(screen, f, x, height, glyphGround)
+		set(screen, f, x, height, glyphGround, render.ColorDefault)
 	}
 
 	for _, a := range g.Antennas() {
 		drawAntenna(screen, f, a, width, height)
 	}
 	if g.Row() < height {
-		set(screen, f, g.DroneX(), g.Row(), glyphDrone)
+		set(screen, f, g.DroneX(), g.Row(), glyphDrone, colorDrone)
 	}
 }
 
@@ -62,7 +65,7 @@ func drawAntenna(screen render.Screen, f render.Frame, a Antenna, width, height 
 			case a.GapTop + a.Gap:
 				glyph = glyphLowerTip
 			}
-			set(screen, f, x, row, glyph)
+			set(screen, f, x, row, glyph, colorMast)
 		}
 	}
 }

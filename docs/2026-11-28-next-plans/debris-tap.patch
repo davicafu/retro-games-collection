@@ -1,0 +1,170 @@
+diff --git a/internal/engine/glide/glide.go b/internal/engine/glide/glide.go
+index c57808f..7e1107d 100644
+--- a/internal/engine/glide/glide.go
++++ b/internal/engine/glide/glide.go
+@@ -42,5 +42,8 @@ func (g *Glide) Step() int {
+ 	return g.dir
+ }
+ 
++// Moving reports whether a press is still gliding.
++func (g Glide) Moving() bool { return g.left > 0 }
++
+ // Stop ends the glide at once.
+ func (g *Glide) Stop() { g.left = 0 }
+diff --git a/internal/games/debris/game.go b/internal/games/debris/game.go
+index d0781ed..912fd4b 100644
+--- a/internal/games/debris/game.go
++++ b/internal/games/debris/game.go
+@@ -26,8 +26,9 @@ const (
+ 	// TurnSpeed is how fast the drone turns while a turn key is held, in
+ 	// headings per glide.Unit ticks: a full turn in about 1.3 s. TurnGlide
+ 	// is how long it keeps turning after a press: long enough that a held
+-	// key's repeats join into a steady turn, short enough that a tap turns
+-	// exactly one heading, for fine aim.
++	// key's repeats join into a steady turn. A press from rest turns the
++	// drone to the next of the eight directions it is drawn in, so every
++	// tap shows; holding the key then aims finely.
+ 	TurnSpeed = 40
+ 	TurnGlide = 3
+ 
+@@ -228,10 +229,19 @@ func (g *Game) Step(in Input) {
+ 
+ func (g *Game) steer(in Input) {
+ 	d := &g.drone
+-	if in.Turn != 0 {
++	turn := 0
++	switch {
++	case in.Turn != 0 && !g.turn.Moving():
++		per := motion.Headings / len(droneGlyphs)
++		turn = (droneGlyph(d.Heading)+in.Turn)*per - d.Heading
++		g.turn.Press(in.Turn)
++	case in.Turn != 0:
+ 		g.turn.Press(in.Turn)
++		fallthrough
++	default:
++		turn = g.turn.Step()
+ 	}
+-	d.Heading = ((d.Heading+g.turn.Step())%motion.Headings + motion.Headings) % motion.Headings
++	d.Heading = ((d.Heading+turn)%motion.Headings + motion.Headings) % motion.Headings
+ 	if in.Thrust {
+ 		g.thrustLeft, g.brakeLeft = ThrustTicks, 0
+ 	}
+diff --git a/internal/games/debris/game_test.go b/internal/games/debris/game_test.go
+index 47b9261..a2877e3 100644
+--- a/internal/games/debris/game_test.go
++++ b/internal/games/debris/game_test.go
+@@ -39,24 +39,33 @@ func TestDroneStartsInTheCentreAtRestFacingUp(t *testing.T) {
+ 	}
+ }
+ 
+-func TestATurnTapTurnsOneHeadingThenStops(t *testing.T) {
++func TestATurnTapTurnsToTheNextDrawnDirectionThenStops(t *testing.T) {
+ 	g := newTestGame(far(Large))
++	before := droneGlyph(g.Drone().Heading)
+ 	g.Step(Input{Turn: 1})
+-	if g.Drone().Heading != 1 {
+-		t.Fatalf("a tap must turn on its first tick, heading %d", g.Drone().Heading)
+-	}
+-	steps(g, TurnGlide, Input{})
+ 	tap := g.Drone().Heading
++	if droneGlyph(tap) != before+1 {
++		t.Fatalf("a tap must turn the drone to the next of its eight directions on its own tick, heading %d", tap)
++	}
+ 	steps(g, 60, Input{})
+-	if tap != 1 || g.Drone().Heading != tap {
+-		t.Fatalf("a tap turned %d headings and then %d, want exactly 1 and then stop", tap, g.Drone().Heading)
++	if g.Drone().Heading != tap {
++		t.Fatalf("after a tap the drone kept turning to %d", g.Drone().Heading)
+ 	}
+ 	g.Step(Input{Turn: -1})
+-	if g.Drone().Heading != tap-1 {
++	if droneGlyph(g.Drone().Heading) != before {
+ 		t.Fatalf("a tap the other way must turn back at once, heading %d", g.Drone().Heading)
+ 	}
+ }
+ 
++func TestATapFromBetweenDirectionsTurnsToTheNextOne(t *testing.T) {
++	g := newTestGame(far(Large))
++	g.drone.Heading = 3 // drawn as the second direction, not yet at its centre
++	g.Step(Input{Turn: 1})
++	if got := droneGlyph(g.Drone().Heading); got != 2 {
++		t.Fatalf("a tap turned to direction %d, want 2", got)
++	}
++}
++
+ func TestHoldingATurnKeyTurnsSteadily(t *testing.T) {
+ 	g := newTestGame(far(Large))
+ 	turned, last := 0, 0
+diff --git a/internal/games/debris/viability_test.go b/internal/games/debris/viability_test.go
+index beb1b82..a4f2651 100644
+--- a/internal/games/debris/viability_test.go
++++ b/internal/games/debris/viability_test.go
+@@ -9,7 +9,7 @@ import (
+ )
+ 
+ // Viability (S8): an autopilot that makes one move (a turn, a shot or a
+-// thrust) every ActTicks clears the first ViableWaves waves with its
++// thrust) every ActTicks, and holds a turn key while it keeps turning, clears the first ViableWaves waves with its
+ // StartLives lives in at least ViableSeeds of AutopilotSeeds games.
+ const (
+ 	ViableWaves    = 3
+@@ -18,6 +18,8 @@ const (
+ 	// ActTicks is the autopilot's pace: 15 moves a second, about a held
+ 	// key's repeat rate.
+ 	ActTicks = 4
++	// RepeatTicks is how often a held key repeats: the web's 33 ms.
++	RepeatTicks = 2
+ )
+ 
+ func TestAutopilotClearsTheFirstWaves(t *testing.T) {
+@@ -27,10 +29,21 @@ func TestAutopilotClearsTheFirstWaves(t *testing.T) {
+ 			t.Run(fmt.Sprintf("seed %d", i+1), func(t *testing.T) {
+ 				t.Parallel()
+ 				g := NewGame(Config{Cols: playfieldCols, Rows: playfieldRows, Rand: rand.New(rand.NewSource(int64(i + 1)))})
++				held := 0 // the turn key being held, if any
+ 				for tick := 0; tick < 60*60*10 && !g.Over() && g.Wave() <= ViableWaves; tick++ {
+ 					var in Input
+-					if tick%ActTicks == 0 {
++					switch {
++					case tick%ActTicks == 0:
+ 						in = autopilot(g)
++						held = in.Turn
++					case held != 0 && tick%RepeatTicks == 0:
++						// A held key repeats while the turn goes on; it is let go
++						// once the autopilot would do something else.
++						if next := autopilot(g); next.Turn == held {
++							in = next
++						} else {
++							held = 0
++						}
+ 					}
+ 					g.Step(in)
+ 				}
+@@ -55,6 +68,9 @@ func TestAutopilotClearsTheFirstWaves(t *testing.T) {
+ const (
+ 	lookAhead = 45
+ 	margin    = 1500
++	// aimSlack is how many headings off the autopilot still fires, as a
++	// player does by eye.
++	aimSlack = 1
+ )
+ 
+ // autopilot makes one move. When a piece is on a collision course it turns
+@@ -67,7 +83,7 @@ func autopilot(g *Game) Input {
+ 	if threat, ok := closestThreat(g); ok && !g.Shielded() {
+ 		toward := space.Delta(d.Pos, threat.Pos)
+ 		aim := leadHeading(g, threat)
+-		if aim == d.Heading {
++		if turnsBetween(d.Heading, aim) <= aimSlack {
+ 			return Input{Fire: true}
+ 		}
+ 		away := headingOf(motion.Vec{X: -toward.X, Y: -toward.Y})
+@@ -91,7 +107,7 @@ func autopilot(g *Game) Input {
+ 		return Input{}
+ 	}
+ 	aim := leadHeading(g, target)
+-	if aim != d.Heading {
++	if turnsBetween(d.Heading, aim) > aimSlack {
+ 		return Input{Turn: turnToward(d.Heading, aim)}
+ 	}
+ 	// Out of range, close in first, slowly.
