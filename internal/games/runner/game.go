@@ -38,8 +38,13 @@ func (o Obstacle) occupies(height int) bool {
 const (
 	flyingHeight = 1
 
-	// DuckTicks is how long one duck press lasts; terminals report no key release.
-	DuckTicks = 12
+	// DuckTicks is how long one duck press lasts; terminals report no key
+	// release. A held key repeats a press every tick or two once its repeat
+	// delay is over: while presses come that close, each lasts only
+	// DuckHoldTicks, so the runner stands up soon after the key is let go.
+	DuckTicks     = 12
+	DuckHoldTicks = 3
+	repeatTicks   = 2
 
 	// Speed is measured in cells per scroll.Unit ticks. MaxSpeed must stay below
 	// scroll.Unit so the world scrolls at most one cell per tick and nothing
@@ -97,10 +102,11 @@ type Game struct {
 	obstacles []Obstacle
 	spawner   Spawner
 
-	arc      []int // the current jump's heights; nil when grounded
-	arcIndex int
-	doubled  bool // the second jump of this airtime is spent
-	duckLeft int
+	arc       []int // the current jump's heights; nil when grounded
+	arcIndex  int
+	doubled   bool // the second jump of this airtime is spent
+	duckLeft  int
+	sinceDuck int // ticks since the last duck press
 
 	scroller scroll.Scroller
 	distance int
@@ -113,6 +119,7 @@ func NewGame(cfg Config) *Game {
 		playerX:   cfg.PlayerX,
 		obstacles: append([]Obstacle(nil), cfg.Obstacles...),
 		spawner:   cfg.Spawner,
+		sinceDuck: repeatTicks + 1,
 	}
 }
 
@@ -147,8 +154,13 @@ func (g *Game) advancePlayer(action Action) {
 	if g.duckLeft > 0 {
 		g.duckLeft--
 	}
+	g.sinceDuck++
 	if action == ActionDuck && !g.airborne() {
 		g.duckLeft = DuckTicks
+		if g.sinceDuck <= repeatTicks {
+			g.duckLeft = DuckHoldTicks
+		}
+		g.sinceDuck = 0
 	}
 }
 

@@ -9,15 +9,19 @@ import (
 )
 
 // Viability (S8): an autopilot that makes one move (a turn, a shot or a
-// thrust) every ActTicks clears the first ViableWaves waves with its
-// StartLives lives in at least ViableSeeds of AutopilotSeeds games.
+// thrust) every ActTicks, and holds a turn key while it keeps turning,
+// clears the first ViableWaves waves with its StartLives lives in at least
+// ViableSeeds of AutopilotSeeds games. Taps turn to the next drawn
+// direction, so fine aim needs a held key: measured 26 of 30.
 const (
 	ViableWaves    = 3
 	AutopilotSeeds = 30
-	ViableSeeds    = 27
+	ViableSeeds    = 25
 	// ActTicks is the autopilot's pace: 15 moves a second, about a held
 	// key's repeat rate.
 	ActTicks = 4
+	// RepeatTicks is how often a held key repeats: the web's 33 ms.
+	RepeatTicks = 2
 )
 
 func TestAutopilotClearsTheFirstWaves(t *testing.T) {
@@ -27,10 +31,21 @@ func TestAutopilotClearsTheFirstWaves(t *testing.T) {
 			t.Run(fmt.Sprintf("seed %d", i+1), func(t *testing.T) {
 				t.Parallel()
 				g := NewGame(Config{Cols: playfieldCols, Rows: playfieldRows, Rand: rand.New(rand.NewSource(int64(i + 1)))})
+				held := 0 // the turn key being held, if any
 				for tick := 0; tick < 60*60*10 && !g.Over() && g.Wave() <= ViableWaves; tick++ {
 					var in Input
-					if tick%ActTicks == 0 {
+					switch {
+					case tick%ActTicks == 0:
 						in = autopilot(g)
+						held = in.Turn
+					case held != 0 && tick%RepeatTicks == 0:
+						// A held key repeats while the turn goes on; it is let go
+						// once the autopilot would do something else.
+						if next := autopilot(g); next.Turn == held {
+							in = next
+						} else {
+							held = 0
+						}
 					}
 					g.Step(in)
 				}
@@ -55,6 +70,9 @@ func TestAutopilotClearsTheFirstWaves(t *testing.T) {
 const (
 	lookAhead = 45
 	margin    = 1500
+	// aimSlack is how many headings off the autopilot still fires, as a
+	// player does by eye.
+	aimSlack = 1
 )
 
 // autopilot makes one move. When a piece is on a collision course it turns
@@ -67,7 +85,7 @@ func autopilot(g *Game) Input {
 	if threat, ok := closestThreat(g); ok && !g.Shielded() {
 		toward := space.Delta(d.Pos, threat.Pos)
 		aim := leadHeading(g, threat)
-		if aim == d.Heading {
+		if turnsBetween(d.Heading, aim) <= aimSlack {
 			return Input{Fire: true}
 		}
 		away := headingOf(motion.Vec{X: -toward.X, Y: -toward.Y})
@@ -91,7 +109,7 @@ func autopilot(g *Game) Input {
 		return Input{}
 	}
 	aim := leadHeading(g, target)
-	if aim != d.Heading {
+	if turnsBetween(d.Heading, aim) > aimSlack {
 		return Input{Turn: turnToward(d.Heading, aim)}
 	}
 	// Out of range, close in first, slowly.

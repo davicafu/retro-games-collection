@@ -144,6 +144,19 @@ func TestEarlyTurnIsTakenAtTheFirstOpenCell(t *testing.T) {
 	}
 }
 
+func TestALateTurnIsTakenFromTheCellJustLeft(t *testing.T) {
+	g := newTestGame(corridor...)
+	g.Step(Input{Dir: Right})
+	for i := 0; i < 30 && (g.Leak().Cell != pt(3, 1) || g.Leak().Progress == 0); i++ {
+		g.Step(Input{})
+	}
+	g.Step(Input{Dir: Down}) // past the opening at (3,1), on the way to (4,1)
+	steps(g, 30)
+	if l := g.Leak(); l.Cell.X != 3 || l.Cell.Y < 2 {
+		t.Fatalf("leak at %v heading %v, want turned down at column 3", l.Cell, l.Dir)
+	}
+}
+
 func TestReverseIsImmediateAndContinuous(t *testing.T) {
 	g := newTestGame(corridor...)
 	g.Step(Input{Dir: Right})

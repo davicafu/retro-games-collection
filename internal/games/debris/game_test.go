@@ -39,21 +39,30 @@ func TestDroneStartsInTheCentreAtRestFacingUp(t *testing.T) {
 	}
 }
 
-func TestATurnTapTurnsOneHeadingThenStops(t *testing.T) {
+func TestATurnTapTurnsToTheNextDrawnDirectionThenStops(t *testing.T) {
 	g := newTestGame(far(Large))
+	before := droneGlyph(g.Drone().Heading)
 	g.Step(Input{Turn: 1})
-	if g.Drone().Heading != 1 {
-		t.Fatalf("a tap must turn on its first tick, heading %d", g.Drone().Heading)
-	}
-	steps(g, TurnGlide, Input{})
 	tap := g.Drone().Heading
+	if droneGlyph(tap) != before+1 {
+		t.Fatalf("a tap must turn the drone to the next of its eight directions on its own tick, heading %d", tap)
+	}
 	steps(g, 60, Input{})
-	if tap != 1 || g.Drone().Heading != tap {
-		t.Fatalf("a tap turned %d headings and then %d, want exactly 1 and then stop", tap, g.Drone().Heading)
+	if g.Drone().Heading != tap {
+		t.Fatalf("after a tap the drone kept turning to %d", g.Drone().Heading)
 	}
 	g.Step(Input{Turn: -1})
-	if g.Drone().Heading != tap-1 {
+	if droneGlyph(g.Drone().Heading) != before {
 		t.Fatalf("a tap the other way must turn back at once, heading %d", g.Drone().Heading)
+	}
+}
+
+func TestATapFromBetweenDirectionsTurnsToTheNextOne(t *testing.T) {
+	g := newTestGame(far(Large))
+	g.drone.Heading = 3 // drawn as the second direction, not yet at its centre
+	g.Step(Input{Turn: 1})
+	if got := droneGlyph(g.Drone().Heading); got != 2 {
+		t.Fatalf("a tap turned to direction %d, want 2", got)
 	}
 }
 

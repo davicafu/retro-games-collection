@@ -48,15 +48,15 @@ func TestRoundMapsKeysToTurnThrustAndFire(t *testing.T) {
 	s := sessionOf(func() *Game { return newTestGame(far(Large)) })
 	g := s.Round().(round).Game
 	update(t, s, press(input.ActionRight))
-	if g.Drone().Heading != 1 {
-		t.Fatalf("right: heading %d, want 1", g.Drone().Heading)
+	if g.Drone().Heading != 4 {
+		t.Fatalf("right: heading %d, want 4, the next drawn direction", g.Drone().Heading)
 	}
 	update(t, s, press(input.ActionLeft))
 	if g.Drone().Heading != 0 {
 		t.Fatalf("left: heading %d, want 0", g.Drone().Heading)
 	}
 	update(t, s, press(input.ActionRight, input.ActionUp, input.ActionSelect))
-	if g.Drone().Heading != 1 || g.Drone().Vel == (motion.Vec{}) || len(g.Shots()) != 1 {
+	if g.Drone().Heading != 4 || g.Drone().Vel == (motion.Vec{}) || len(g.Shots()) != 1 {
 		t.Fatalf("one frame with a turn, thrust and fire must do all three: %+v, %d shots", g.Drone(), len(g.Shots()))
 	}
 	update(t, s, press(input.ActionDown))

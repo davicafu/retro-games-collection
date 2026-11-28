@@ -26,10 +26,15 @@ const (
 	// TurnSpeed is how fast the drone turns while a turn key is held, in
 	// headings per glide.Unit ticks: a full turn in about 1.3 s. TurnGlide
 	// is how long it keeps turning after a press: long enough that a held
-	// key's repeats join into a steady turn, short enough that a tap turns
-	// exactly one heading, for fine aim.
+	// key's repeats join into a steady turn. A press from rest turns the
+	// drone to the next of the eight directions it is drawn in, so every
+	// tap shows; holding the key then aims finely.
 	TurnSpeed = 40
 	TurnGlide = 3
+	// TurnRepeatTicks is how soon after a turn press the same press counts
+	// as the held key repeating rather than a new tap: 100 ms, slower than
+	// any usual key repeat.
+	TurnRepeatTicks = 6
 
 	// ThrustTicks is how long one press of the thruster accelerates the
 	// drone: terminals report no key release, and a held key's repeats join
@@ -144,6 +149,8 @@ type Game struct {
 
 	drone      Drone
 	turn       glide.Glide
+	turnDir    int // the last turn press, -1 or 1
+	turnRepeat int // ticks left in which the same press is a repeat
 	thrustLeft int
 	brakeLeft  int
 	cooldown   int
@@ -228,10 +235,25 @@ func (g *Game) Step(in Input) {
 
 func (g *Game) steer(in Input) {
 	d := &g.drone
-	if in.Turn != 0 {
+	turn := 0
+	switch {
+	case in.Turn != 0 && (g.turnRepeat == 0 || in.Turn != g.turnDir):
+		// A tap, not a held key's repeat: jump to the next drawn direction.
+		per := motion.Headings / len(droneGlyphs)
+		turn = (droneGlyph(d.Heading)+in.Turn)*per - d.Heading
+		g.turn.Stop()
+	case in.Turn != 0:
 		g.turn.Press(in.Turn)
+		turn = g.turn.Step()
+	default:
+		turn = g.turn.Step()
 	}
-	d.Heading = ((d.Heading+g.turn.Step())%motion.Headings + motion.Headings) % motion.Headings
+	if in.Turn != 0 {
+		g.turnDir, g.turnRepeat = in.Turn, TurnRepeatTicks
+	} else if g.turnRepeat > 0 {
+		g.turnRepeat--
+	}
+	d.Heading = ((d.Heading+turn)%motion.Headings + motion.Headings) % motion.Headings
 	if in.Thrust {
 		g.thrustLeft, g.brakeLeft = ThrustTicks, 0
 	}

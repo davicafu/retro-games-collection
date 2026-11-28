@@ -186,8 +186,13 @@ func (g *Game) Step(in Input) {
 	if in.Dir != (grid.Point{}) {
 		g.wanted = in.Dir
 		g.started = true
-		if g.leak.Dir == neg(in.Dir) {
-			g.leak.reverse()
+		switch l := &g.leak; {
+		case l.Dir == neg(in.Dir):
+			l.reverse()
+		case l.Progress > 0 && l.Dir != in.Dir && g.leakCanEnter(l.Cell.Add(in.Dir)):
+			// A press just after an opening turns into it from the cell the
+			// leak is leaving, which is where the player still sees it.
+			l.Dir = in.Dir
 		}
 	}
 	if !g.started {

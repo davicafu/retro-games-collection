@@ -106,6 +106,29 @@ func TestDuckLastsFixedTicksAndRepressRestartsIt(t *testing.T) {
 	}
 }
 
+func TestHeldDuckStandsUpSoonAfterTheKeyIsReleased(t *testing.T) {
+	g := newTestGame()
+
+	// A held key: a first press, the repeat delay, then a press every tick.
+	g.Step(ActionDuck)
+	for i := 0; i < 9; i++ {
+		g.Step(ActionNone)
+	}
+	for i := 0; i < 10; i++ {
+		g.Step(ActionDuck)
+	}
+	// Released: no more presses.
+	for i := 0; i < DuckHoldTicks; i++ {
+		if !g.Ducking() {
+			t.Fatalf("stood up %d ticks after the release, want %d", i, DuckHoldTicks)
+		}
+		g.Step(ActionNone)
+	}
+	if g.Ducking() {
+		t.Fatalf("still ducking %d ticks after the release", DuckHoldTicks)
+	}
+}
+
 func TestDuckIsIgnoredWhileAirborne(t *testing.T) {
 	g := newTestGame()
 
