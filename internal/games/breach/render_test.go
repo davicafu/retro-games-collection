@@ -181,3 +181,41 @@ func TestDrawCatchDropHUDAndHeldVirus(t *testing.T) {
 		t.Fatalf("a held virus shows the launch hint without the level banner:\n%s", snap)
 	}
 }
+
+// TestVirusIsDrawnInTheHalfColumnItIsIn doubles the virus's horizontal
+// resolution too: near a cell's edge it is drawn across two cells, half in
+// each, unless the other cell is a wall or a block.
+func TestVirusIsDrawnInTheHalfColumnItIsIn(t *testing.T) {
+	cases := []struct {
+		name      string
+		col, subX int
+		bricks    []Brick
+		want      map[int]rune // column -> glyph on the virus's row
+	}{
+		{"centred", 10, SubCells / 2, nil, map[int]rune{9: ' ', 10: glyphVirusHigh, 11: ' '}},
+		{"left edge", 10, SubCells/4 - 1, nil, map[int]rune{9: glyphVirusHighRight, 10: glyphVirusHighLeft, 11: ' '}},
+		{"right edge", 10, 3 * SubCells / 4, nil, map[int]rune{9: ' ', 10: glyphVirusHighRight, 11: glyphVirusHighLeft}},
+		{"against the wall", 0, 0, nil, map[int]rune{0: glyphVirusHigh, 1: ' '}},
+		{"against a block", 10, SubCells - 1, []Brick{{X: 11, Y: 5, HP: 1}}, map[int]rune{10: glyphVirusHigh, 11: glyphBlockL}},
+	}
+	for _, c := range cases {
+		g := newTestGame(append([]Brick{farBrick}, c.bricks...)...)
+		place(g, c.col, 5, 0, 0)
+		g.bx = c.col*SubCells + c.subX
+		g.by = 5*SubCells + 1 // upper half
+		rows := drawRows(g)
+		for col, want := range c.want {
+			if got := cellAt(rows, col, 5); got != want {
+				t.Errorf("%s: column %d = %q, want %q", c.name, col, got, want)
+			}
+		}
+	}
+
+	g := newTestGame(farBrick)
+	place(g, 10, 5, 0, 0)
+	g.bx, g.by = 10*SubCells, 5*SubCells+SubCells-1 // lower half, left edge
+	rows := drawRows(g)
+	if got := string([]rune{cellAt(rows, 9, 5), cellAt(rows, 10, 5)}); got != string([]rune{glyphVirusLowRight, glyphVirusLowLeft}) {
+		t.Errorf("lower half across two cells = %q, want %q", got, string([]rune{glyphVirusLowRight, glyphVirusLowLeft}))
+	}
+}
