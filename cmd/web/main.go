@@ -4,7 +4,8 @@
 // It exposes these functions to the page:
 //
 //	retroGames() lists the catalog: name, key, like, description, controls
-//	and whether the game takes typed text;
+//	whether the game takes typed text, and the keys it wants repeated
+//	steadily while held (held);
 //	retroStart(game, cols, rows, present, done) starts a game on a cols×rows
 //	grid, calls present(text, colors) for every frame and done(error) once
 //	it ends (an empty string when it ended normally);
@@ -49,6 +50,7 @@ func main() {
 			list = append(list, map[string]any{
 				"name": g.Name, "key": g.Key(), "like": g.Like,
 				"description": g.Description, "controls": g.Controls, "typing": g.Typing,
+				"held": toJS(web.HeldKeys(g.Glides)),
 			})
 		}
 		return list
@@ -92,4 +94,13 @@ func main() {
 	}))
 
 	select {} // the page calls in from now on
+}
+
+// toJS turns a list of strings into a value syscall/js can pass to the page.
+func toJS(list []string) []any {
+	out := make([]any, len(list))
+	for i, s := range list {
+		out[i] = s
+	}
+	return out
 }

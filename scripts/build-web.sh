@@ -8,7 +8,7 @@ out="$root/web/dist"
 
 rm -rf "$out"
 mkdir -p "$out"
-cp "$root/web/index.html" "$root/web/style.css" "$root/web/app.js" "$out/"
+cp "$root/web/index.html" "$root/web/style.css" "$root/web/motion.js" "$root/web/app.js" "$out/"
 cp "$(go env GOROOT)/lib/wasm/wasm_exec.js" "$out/"
 (cd "$root" && GOOS=js GOARCH=wasm go build -trimpath -ldflags='-s -w' -o "$out/retro.wasm" ./cmd/web)
 

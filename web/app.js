@@ -18,7 +18,9 @@ const status = $("#status");
 let look = null; // what the current style draws with, read from CSS
 let grid = null; // cols, rows and cell metrics of the running game
 let running = null; // the catalog entry of the running game
-let lastFrame = null; // redrawn when the window changes size
+const track = Motion.track(); // the frame on screen and its pieces on their way
+let rafId = 0;
+const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 let playing = false;
 
 // ─── Storage: best effort, the page works without it ───────────────────────
@@ -114,7 +116,7 @@ function fit() {
 window.addEventListener("resize", () => {
   if (!playing) return;
   fit();
-  if (lastFrame) draw(lastFrame.text, lastFrame.colors);
+  if (track.frame) render();
 });
 
 // ─── Drawing ───────────────────────────────────────────────────────────────
@@ -145,11 +147,15 @@ const SHADES = { "░": 0.25, "▒": 0.5, "▓": 0.75 };
 // Dots as their radius relative to the cell width.
 const DOTS = { "•": 0.32, "●": 0.46 };
 
+// snap rounds a position to a whole device pixel: a gliding line moves a
+// pixel at a time on any screen, not two at once on a sharp one.
+const snap = (v) => Math.round(v * grid.dpr) / grid.dpr;
+
 function drawBox(arms, x, y) {
   const { cw, ch, size } = grid;
   const t = Math.max(1, Math.round(size / 12));
-  const cx = Math.round(x + cw / 2);
-  const cy = Math.round(y + ch / 2);
+  const cx = snap(x + cw / 2);
+  const cy = snap(y + ch / 2);
   const [up, right, down, left] = arms;
   const arm = (kind, fn) => {
     if (kind === 3) { fn(-t, t); fn(t, t); } else if (kind) { fn(0, kind * t); }
@@ -170,11 +176,12 @@ function rounded(x, y, w, h, r) {
 
 // A full block, drawn the way the style wants its tiles.
 function drawTile(x, y) {
+  // Whole pixels keep the edges sharp.
   const i = look.inset;
-  const w = grid.cw - 2 * i;
-  const h = grid.ch - 2 * i;
-  x += i;
-  y += i;
+  const w = Math.round(grid.cw - 2 * i);
+  const h = Math.round(grid.ch - 2 * i);
+  x = snap(x + i);
+  y = snap(y + i);
   if (look.tile === "toy") {
     // A toy block: a darker lip at the bottom and a highlight on top.
     const lip = Math.max(2, Math.round(h / 6));
@@ -193,20 +200,18 @@ function drawTile(x, y) {
     ctx.fillStyle = look.current;
     return;
   }
-  ctx.fillRect(x, y, w, h);
   if (look.tile === "holo") {
-    // Neon hologram: dark scan stripes across the block, aligned to the
-    // screen so neighbouring blocks share them.
-    ctx.globalAlpha = 0.45;
-    ctx.fillStyle = "#000";
-    const step = Math.max(3, Math.round(grid.size / 5));
-    for (let sy = y - (y % step); sy < y + h; sy += step) {
-      const top = Math.max(sy, y);
-      ctx.fillRect(x, top, w, Math.min(sy + 1, y + h) - top);
-    }
+    // A neon tube: a crisp bright outline around a faint fill of its colour.
+    const line = Math.max(1, Math.round(grid.size / 9));
+    ctx.globalAlpha = 0.25;
+    ctx.fillRect(x, y, w, h);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = look.current;
+    ctx.lineWidth = line;
+    ctx.strokeStyle = look.current;
+    ctx.strokeRect(x + line / 2, y + line / 2, w - line, h - line);
+    return;
   }
+  ctx.fillRect(x, y, w, h);
 }
 
 // A dot in the style's own shape: a neon ring with a bright core, a candy
@@ -255,13 +260,14 @@ function drawCell(char, x, y) {
   if (BOX[char]) return drawBox(BOX[char], x, y);
   if (DOTS[char]) return drawDot(x, y, DOTS[char]);
   if (BLOCKS[char]) {
+    // Whole device pixels: a gliding block keeps crisp edges.
     const [tl, tr, bl, br] = BLOCKS[char];
-    const hw = cw / 2;
-    const hh = ch / 2;
-    if (tl) ctx.fillRect(x, y, hw, hh);
-    if (tr) ctx.fillRect(x + hw, y, cw - hw, hh);
-    if (bl) ctx.fillRect(x, y + hh, hw, ch - hh);
-    if (br) ctx.fillRect(x + hw, y + hh, cw - hw, ch - hh);
+    const [x0, xm, x1] = [snap(x), snap(x + cw / 2), snap(x + cw)];
+    const [y0, ym, y1] = [snap(y), snap(y + ch / 2), snap(y + ch)];
+    if (tl) ctx.fillRect(x0, y0, xm - x0, ym - y0);
+    if (tr) ctx.fillRect(xm, y0, x1 - xm, ym - y0);
+    if (bl) ctx.fillRect(x0, ym, xm - x0, y1 - ym);
+    if (br) ctx.fillRect(xm, ym, x1 - xm, y1 - ym);
     return;
   }
   if (SHADES[char]) {
@@ -274,39 +280,108 @@ function drawCell(char, x, y) {
   ctx.fillText(char, x + (cw - glyphWidth(char)) / 2, y + (ch - grid.size) / 2);
 }
 
-function draw(text, colors) {
+// Shaded cells (░▒▓) of one look are filled as one shape at the end of a
+// render: a gliding cell does not double the shade where it overlaps its
+// neighbour, and touching cells show no seam.
+const shades = new Map(); // char + colour -> Path2D for this render
+
+function fillShades() {
+  for (const [key, path] of shades) {
+    ctx.fillStyle = look.palette[key.slice(1)] || look.palette[0];
+    ctx.globalAlpha = SHADES[key[0]];
+    ctx.fill(path);
+  }
+  ctx.globalAlpha = 1;
+  shades.clear();
+}
+
+// drawAt draws cell i of frame f with its top-left corner at (x, y),
+// scaled about its centre, and only within clip ({ x0, y0, x1, y1 } in
+// pixels) when given.
+function drawAt(char, color, x, y, scale = 1, clip = null) {
+  if (scale >= 1 && SHADES[char]) {
+    let [x0, y0, x1, y1] = [x, y, x + grid.cw, y + grid.ch];
+    if (clip) [x0, y0, x1, y1] = [Math.max(x0, clip.x0), Math.max(y0, clip.y0), Math.min(x1, clip.x1), Math.min(y1, clip.y1)];
+    if (x1 <= x0 || y1 <= y0) return;
+    const key = char + color;
+    if (!shades.has(key)) shades.set(key, new Path2D());
+    shades.get(key).rect(x0, y0, x1 - x0, y1 - y0);
+    return;
+  }
+  if (clip) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(clip.x0, clip.y0, clip.x1 - clip.x0, clip.y1 - clip.y0);
+    ctx.clip();
+    drawAt(char, color, x, y, scale);
+    ctx.restore();
+    drawAt.color = -1; // restore() put back the fill colour from before
+    return;
+  }
+  if (color !== drawAt.color) {
+    look.current = look.palette[color] || look.palette[0];
+    ctx.fillStyle = look.current;
+    drawAt.color = color;
+  }
+  if (scale >= 1) return drawCell(char, x, y);
+  if (scale <= 0) return;
+  const cx = x + grid.cw / 2;
+  const cy = y + grid.ch / 2;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(scale, scale);
+  ctx.translate(-cx, -cy);
+  drawCell(char, x, y);
+  ctx.restore();
+}
+
+// render draws the frame on screen, each travelling piece at its place for
+// now, and keeps drawing while any is on its way.
+function render(now = performance.now()) {
   const { cols, cw, ch, dpr } = grid;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, grid.w, grid.h);
   ctx.font = `${look.weight} ${grid.size}px ${look.font}`;
   ctx.textBaseline = "top";
-  const rows = text.split("\n");
-  let current = -1;
-  for (let y = 0; y < rows.length; y++) {
-    const chars = Array.from(rows[y]);
-    for (let x = 0; x < chars.length; x++) {
-      if (chars[x] === " ") continue;
-      const c = colors[y * cols + x];
-      if (c !== current) {
-        look.current = look.palette[c] || look.palette[0];
-        ctx.fillStyle = look.current;
-        current = c;
-      }
-      drawCell(chars[x], x * cw, y * ch);
+  drawAt.color = -1;
+
+  const f = track.frame;
+  for (let i = 0; i < f.chars.length; i++) {
+    if (f.chars[i] !== " " && !track.pieces.has(i)) {
+      drawAt(f.chars[i], f.colors[i], (i % cols) * cw, Math.floor(i / cols) * ch);
     }
   }
+  for (const a of [...track.ghosts, ...track.pieces.values()]) {
+    const { x, y, scale } = Motion.place(a, now);
+    const c = a.clip;
+    drawAt(a.char, a.color, x * cw, y * ch, scale, c && { x0: c.x0 * cw, y0: c.y0 * ch, x1: c.x1 * cw, y1: c.y1 * ch });
+  }
+  fillShades();
+
   if (look.glow) {
     glowCtx.setTransform(1, 0, 0, 1, 0, 0);
     glowCtx.clearRect(0, 0, glow.width, glow.height);
     glowCtx.drawImage(board, 0, 0);
   }
+  if (track.settle(now) && !rafId) {
+    // performance.now(), not the frame's timestamp: that is when the frame
+    // began, earlier than a present() drawn since, and pieces would step back.
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      if (track.frame) render();
+    });
+  }
 }
 
 // ─── Games ─────────────────────────────────────────────────────────────────
 
+// present takes each frame a game draws. The track works out what moved;
+// render draws it on the way.
 function present(text, colors) {
-  lastFrame = { text, colors: new Uint8Array(colors) };
-  draw(text, colors);
+  const next = Motion.frame(text, colors, grid.cols, grid.rows);
+  if (calm.matches) track.reset();
+  track.update(next, grid.cols, performance.now());
+  render();
 }
 
 function setPlaying(on) {
@@ -315,8 +390,9 @@ function setPlaying(on) {
 }
 
 function ended(error) {
+  releaseKeys();
   setPlaying(false);
-  lastFrame = null;
+  track.reset();
   status.textContent = error ? `The game stopped: ${error}` : "";
   show("launcher");
 }
@@ -343,8 +419,14 @@ function listGames() {
     const name = document.createElement("strong");
     name.textContent = game.name;
     const about = document.createElement("small");
-    about.textContent = game.like ? `${game.description} · ${game.like}-like` : game.description;
+    about.textContent = game.description;
     button.append(name, about);
+    if (game.like) {
+      const like = document.createElement("small");
+      like.className = "like";
+      like.textContent = `${game.like}-like`;
+      button.append(like);
+    }
     button.addEventListener("click", () => play(game));
     const item = document.createElement("li");
     item.append(button);
@@ -352,18 +434,95 @@ function listGames() {
   }
 }
 
+// ─── Keys ──────────────────────────────────────────────────────────────────
+
+const ARROWS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+
+// moveFocus takes the focus to the nearest button in the arrow's direction,
+// by where the buttons sit on screen, so it follows the grid at any width.
+function moveFocus(key) {
+  const screen = Object.values(screens).find((s) => !s.hidden);
+  const buttons = [...screen.querySelectorAll("button")];
+  const from = buttons.includes(document.activeElement) ? document.activeElement : null;
+  if (!from) return buttons[0]?.focus();
+  const [dx, dy] = ARROWS[key];
+  const centre = (el) => {
+    const r = el.getBoundingClientRect();
+    return [r.left + r.width / 2, r.top + r.height / 2];
+  };
+  const [fx, fy] = centre(from);
+  let best = null;
+  let bestScore = Infinity;
+  for (const b of buttons) {
+    if (b === from) continue;
+    const [bx, by] = centre(b);
+    const along = (bx - fx) * dx + (by - fy) * dy;
+    if (along <= 1) continue;
+    const score = along + 2 * Math.abs((bx - fx) * dy + (by - fy) * dx);
+    if (score < bestScore) [best, bestScore] = [b, score];
+  }
+  if (best) {
+    best.focus();
+    best.scrollIntoView({ block: "nearest" });
+  }
+}
+
+// Held keys: in games whose moves glide (a ship turning, a paddle sliding)
+// every held key is sent at a steady pace once it has been down a moment, so
+// keys combine (turn while thrusting). A tap is one press, for fine aim; the
+// browser's own repeat sends only the last key, after a longer delay.
+const REPEAT = 33; // ms, faster than the shortest glide (3 ticks of 1/60 s)
+const REPEAT_DELAY = 150; // ms, longer than a tap
+const held = new Map(); // key -> when it went down
+let repeatId = 0;
+
+function holdKey(key) {
+  held.set(key, performance.now());
+  window.retroKey(key);
+  if (!repeatId) {
+    repeatId = setInterval(() => {
+      const now = performance.now();
+      held.forEach((down, k) => now - down >= REPEAT_DELAY && window.retroKey(k));
+    }, REPEAT);
+  }
+}
+
+function releaseKeys(key) {
+  if (key === undefined) held.clear();
+  else for (const k of [key, key.toLowerCase(), key.toUpperCase()]) held.delete(k);
+  if (!held.size && repeatId) {
+    clearInterval(repeatId);
+    repeatId = 0;
+  }
+}
+
 document.addEventListener("keydown", (event) => {
-  if (!playing) return;
-  // In a game that takes typed text q is a letter, so ctrl+c leaves it,
-  // as in the terminal.
-  if (running?.typing && event.ctrlKey && event.key === "c") {
-    event.preventDefault();
-    window.retroStop();
+  if (event.ctrlKey || event.metaKey || event.altKey) {
+    // In a game that takes typed text q is a letter, so ctrl+c leaves it,
+    // as in the terminal.
+    if (playing && running?.typing && event.ctrlKey && event.key === "c") {
+      event.preventDefault();
+      window.retroStop();
+    }
     return;
   }
-  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (!playing) {
+    if (ARROWS[event.key]) {
+      event.preventDefault();
+      moveFocus(event.key);
+    }
+    return;
+  }
+  if (running?.held?.includes(event.key)) {
+    event.preventDefault();
+    if (!event.repeat) holdKey(event.key);
+    return;
+  }
   if (window.retroKey(event.key)) event.preventDefault();
 });
+
+document.addEventListener("keyup", (event) => releaseKeys(event.key));
+window.addEventListener("blur", () => releaseKeys());
 
 // ─── Start ─────────────────────────────────────────────────────────────────
 

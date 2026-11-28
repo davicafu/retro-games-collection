@@ -52,7 +52,12 @@ type Game struct {
 	Typing bool
 	// Saved marks the game whose run is saved between plays.
 	Saved bool
-	Start Starter
+	// Glides lists the moves that keep going while their key is held, such
+	// as a ship turning or a paddle sliding. Terminals report key repeats
+	// only for the last key pressed, and after a delay; a browser sees every
+	// held key, so it sends these steadily for as long as they are held.
+	Glides []input.Action
+	Start  Starter
 }
 
 // Key names the game in the records files.
@@ -60,16 +65,17 @@ func (g Game) Key() string { return strings.ToLower(g.Name) }
 
 // Games is the collection in menu order. Each call returns a new slice.
 func Games() []Game {
+	sides := []input.Action{input.ActionLeft, input.ActionRight}
 	return []Game{
 		{Name: "Snake", Description: "Navigate, eat, survive", Controls: "[arrows/WASD] move", Start: runSnakeGame},
 		{Name: "Sokoban", Description: "Push boxes to their targets", Controls: "[arrows/WASD] move", Start: runSokobanGame},
 		{Name: "Runner", Like: "Chrome Dino", Description: "Jump, duck, keep running", Controls: "[↑/W/space] jump  [↓/S] duck", Start: runRunnerGame},
 		{Name: "Drone", Like: "Flappy Bird", Description: "Fly between the antennas", Controls: "[↑/W/space] thrust", Start: runDroneGame},
-		{Name: "Breach", Like: "Breakout", Description: "Infect your way through the firewall", Controls: "[←→/AD] move  [↑/W/space] launch", Start: runBreachGame},
-		{Name: "Botnet", Like: "Space Invaders", Description: "Fire back at the antivirus waves", Controls: "[←→/AD] move  [↑/W/space] fire", Start: runBotnetGame},
+		{Name: "Breach", Like: "Breakout", Description: "Infect your way through the firewall", Controls: "[←→/AD] move  [↑/W/space] launch", Glides: sides, Start: runBreachGame},
+		{Name: "Botnet", Like: "Space Invaders", Description: "Fire back at the antivirus waves", Controls: "[←→/AD] move  [↑/W/space] fire", Glides: sides, Start: runBotnetGame},
 		{Name: "Leak", Like: "Pac-Man", Description: "Leak memory, dodge the collectors", Controls: "[arrows/WASD] move", Start: runLeakGame},
 		{Name: "Packet", Like: "Subway Surfers", Description: "Switch links, dodge the firewalls", Controls: "[↑↓/WS] switch link", Start: runPacketGame},
-		{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", Start: runDebrisGame},
+		{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runDebrisGame},
 		{Name: "Rack", Like: "Donkey Kong", Description: "Climb the data center, grab the disks", Controls: "[arrows/WASD] walk/climb  [space] jump  [f] throw", Start: runRackGame},
 		{Name: "Defrag", Like: "Tetris", Description: "Fit the fragments, free the sectors", Controls: "[←→↓/ASD] move  [↑/W] rotate  [space] slam  [g] guides", Start: runDefragGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Start: runHackGame},

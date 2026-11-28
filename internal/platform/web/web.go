@@ -7,6 +7,7 @@
 package web
 
 import (
+	"strings"
 	"unicode/utf8"
 
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
@@ -42,6 +43,30 @@ func Forward(q *input.ChannelInput, key string) bool {
 		q.Type(r)
 	}
 	return true
+}
+
+// HeldKeys lists the browser keys that send the given actions: the arrow
+// key, then the letters that stand for it (see input.RuneAction), in both
+// cases. The page repeats these steadily while they are held.
+func HeldKeys(actions []input.Action) []string {
+	arrows := map[input.Action]string{
+		input.ActionUp: "ArrowUp", input.ActionDown: "ArrowDown",
+		input.ActionLeft: "ArrowLeft", input.ActionRight: "ArrowRight",
+	}
+	var keys []string
+	for _, a := range actions {
+		if k, ok := arrows[a]; ok {
+			keys = append(keys, k)
+		}
+	}
+	for _, a := range actions {
+		for r := 'a'; r <= 'z'; r++ {
+			if input.RuneAction(r) == a {
+				keys = append(keys, string(r), strings.ToUpper(string(r)))
+			}
+		}
+	}
+	return keys
 }
 
 // Encode returns a frame as the page draws it: the rows joined by newlines,

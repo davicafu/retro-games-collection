@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"context"
+	"reflect"
 	"testing"
 	"time"
 
@@ -79,5 +80,19 @@ func TestEveryGameStartsAndStopsWithItsContext(t *testing.T) {
 				t.Fatal("game did not stop after its context was cancelled")
 			}
 		})
+	}
+}
+
+func TestOnlyTheShipAndPaddleGamesGlideWhileAKeyIsHeld(t *testing.T) {
+	sides := []input.Action{input.ActionLeft, input.ActionRight}
+	want := map[string][]input.Action{
+		"breach": sides,
+		"botnet": sides,
+		"debris": {input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown},
+	}
+	for _, g := range Games() {
+		if got := g.Glides; !reflect.DeepEqual(got, want[g.Key()]) {
+			t.Errorf("%s glides %v, want %v", g.Name, got, want[g.Key()])
+		}
 	}
 }

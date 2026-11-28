@@ -258,6 +258,9 @@ a rebuild shows on reload. The first screen asks for a style: Retro
 (phosphor glow and scanlines), Cyberpunk (neon, glitches and a night grid)
 or Modern (chunky toy blocks in bright colours, following the system's light
 or dark mode). The choice only
-changes how the game looks and is remembered by the browser.
+changes how the game looks and is remembered by the browser. The arrow keys
+move between the buttons of the menus. In Debris, Botnet and Breach the
+browser keeps every held move key going, so you can turn while thrusting;
+a terminal only repeats the last key pressed.
 
 ---

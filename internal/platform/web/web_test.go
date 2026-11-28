@@ -67,3 +67,14 @@ func TestEncodeSendsTextRowsAndOneColourPerCell(t *testing.T) {
 		t.Errorf("colors = %v, want %v", colors, want)
 	}
 }
+
+func TestHeldKeysAreTheBrowserKeysThatSendTheActions(t *testing.T) {
+	got := HeldKeys([]input.Action{input.ActionLeft, input.ActionUp})
+	want := []string{"ArrowLeft", "ArrowUp", "a", "A", "w", "W"}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("HeldKeys = %v, want %v", got, want)
+	}
+	if got := HeldKeys(nil); len(got) != 0 {
+		t.Errorf("HeldKeys(nil) = %v, want none", got)
+	}
+}
