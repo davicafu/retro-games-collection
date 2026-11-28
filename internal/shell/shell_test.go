@@ -799,3 +799,34 @@ func TestMenuListIsCenteredInTheFrame(t *testing.T) {
 		}
 	}
 }
+
+func TestMenusAreCentredInTheTerminalAndNeverCutBelowTheirSize(t *testing.T) {
+	sized := func(w, h int) Model {
+		m, _ := New().Update(tea.WindowSizeMsg{Width: w, Height: h})
+		return m.(Model)
+	}
+	// where reports the column and row of the box's top left corner.
+	where := func(view string) (int, int) {
+		for y, line := range strings.Split(plain(view), "\n") {
+			if x := strings.Index(line, "╔"); x >= 0 {
+				return len([]rune(line[:x])), y
+			}
+		}
+		t.Fatalf("no box in view:\n%s", view)
+		return 0, 0
+	}
+	box := strings.Split(plain(New().menuView()), "\n")
+	boxW, boxH := len([]rune(box[0])), len(box)
+
+	m := sized(100, 40)
+	if x, y := where(m.View()); x != (100-boxW)/2 || y != (40-boxH)/2 {
+		t.Errorf("menu at %d,%d in 100x40, want %d,%d", x, y, (100-boxW)/2, (40-boxH)/2)
+	}
+	m.state = stateScores
+	if x, _ := where(m.View()); x != (100-boxW)/2 {
+		t.Errorf("scores at column %d in 100 columns, want %d", x, (100-boxW)/2)
+	}
+	if x, y := where(sized(20, 10).View()); x != 0 || y != 0 {
+		t.Errorf("menu at %d,%d in a terminal smaller than it, want 0,0", x, y)
+	}
+}

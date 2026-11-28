@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -16,13 +17,13 @@ type Runner func(game string) error
 
 // RunShell starts the interactive shell (menu → game → menu loop).
 func RunShell() error {
-	_, err := tea.NewProgram(shell.New(withRecords())).Run()
+	_, err := tea.NewProgram(shell.New(withRecords()), tea.WithOutput(syncedOutput{os.Stdout})).Run()
 	return err
 }
 
 // RunGame starts a specific game directly, skipping the menu.
 func RunGame(game string) error {
-	_, err := tea.NewProgram(shell.NewWithGame(game, withRecords())).Run()
+	_, err := tea.NewProgram(shell.NewWithGame(game, withRecords()), tea.WithOutput(syncedOutput{os.Stdout})).Run()
 	return err
 }
 

@@ -344,15 +344,21 @@ func (m Model) awaitGameEvent() tea.Cmd {
 func (m Model) View() string {
 	switch m.state {
 	case stateMenu:
-		return m.menuView()
+		return m.centred(m.menuView())
 	case statePlaying:
 		return m.playingView()
 	case stateScores:
-		return m.scoresView()
+		return m.centred(m.scoresView())
 	case stateResume:
-		return m.resumeView()
+		return m.centred(m.resumeView())
 	}
 	return ""
+}
+
+// centred places a panel in the middle of the terminal, as the games centre
+// their frame. A terminal smaller than the panel shows it from its top left.
+func (m Model) centred(panel string) string {
+	return lipgloss.Place(m.width, m.height, lipgloss.Center, lipgloss.Center, panel)
 }
 
 func (m Model) menuView() string {
