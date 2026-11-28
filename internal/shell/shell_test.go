@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 	"testing"
@@ -43,44 +44,13 @@ func TestNew_CreatesMenuStateWithDefaults(t *testing.T) {
 	if m.state != stateMenu {
 		t.Fatalf("expected stateMenu, got %v", m.state)
 	}
-	if len(m.games) != 12 {
-		t.Fatalf("expected 12 games, got %d", len(m.games))
+	if len(m.games) != len(catalog.Games()) {
+		t.Fatalf("expected %d games, got %d", len(catalog.Games()), len(m.games))
 	}
-	if m.games[0].Name != "Snake" {
-		t.Fatalf("expected game name 'Snake', got %q", m.games[0].Name)
-	}
-	if m.games[1].Name != "Sokoban" {
-		t.Fatalf("expected game name 'Sokoban', got %q", m.games[1].Name)
-	}
-	if m.games[2].Name != "Runner" {
-		t.Fatalf("expected game name 'Runner', got %q", m.games[2].Name)
-	}
-	if m.games[3].Name != "Drone" {
-		t.Fatalf("expected game name 'Drone', got %q", m.games[3].Name)
-	}
-	if m.games[4].Name != "Breach" {
-		t.Fatalf("expected game name 'Breach', got %q", m.games[4].Name)
-	}
-	if m.games[5].Name != "Botnet" {
-		t.Fatalf("expected game name 'Botnet', got %q", m.games[5].Name)
-	}
-	if m.games[6].Name != "Leak" {
-		t.Fatalf("expected game name 'Leak', got %q", m.games[6].Name)
-	}
-	if m.games[7].Name != "Packet" {
-		t.Fatalf("expected game name 'Packet', got %q", m.games[7].Name)
-	}
-	if m.games[8].Name != "Debris" {
-		t.Fatalf("expected game name 'Debris', got %q", m.games[8].Name)
-	}
-	if m.games[9].Name != "Rack" {
-		t.Fatalf("expected game name 'Rack', got %q", m.games[9].Name)
-	}
-	if m.games[10].Name != "Defrag" {
-		t.Fatalf("expected game name 'Defrag', got %q", m.games[10].Name)
-	}
-	if m.games[11].Name != "Hack" {
-		t.Fatalf("expected game name 'Hack', got %q", m.games[11].Name)
+	for i, g := range catalog.Games() {
+		if m.games[i].Name != g.Name {
+			t.Fatalf("game %d = %q, want %q in the catalog's order", i, m.games[i].Name, g.Name)
+		}
 	}
 	if m.cursor != 0 {
 		t.Fatalf("expected cursor 0, got %d", m.cursor)
@@ -214,7 +184,12 @@ func TestNewWithGame_HackSetsPlayingState(t *testing.T) {
 }
 
 func TestMenuViewNamesTheGameEachOneIsLike(t *testing.T) {
-	view := New().menuView()
+	// The list scrolls, so look at it with the cursor on every game.
+	m := New()
+	var view string
+	for m.cursor = range m.games {
+		view += m.menuView()
+	}
 	for _, want := range []string{
 		"Runner · Chrome Dino-like",
 		"Drone · Flappy Bird-like",
@@ -225,6 +200,9 @@ func TestMenuViewNamesTheGameEachOneIsLike(t *testing.T) {
 		"Debris · Asteroids-like",
 		"Rack · Donkey Kong-like",
 		"Defrag · Tetris-like",
+		"Fork · Bomberman-like",
+		"Patch · Missile Command-like",
+		"Threads · Lemmings-like",
 	} {
 		if !strings.Contains(view, want) {
 			t.Fatalf("menu missing %q:\n%s", want, view)
@@ -242,13 +220,29 @@ func TestMenuViewFitsDefaultTerminalWithAllGames(t *testing.T) {
 	}
 }
 
-func TestMenuViewFitsTheWholeRoadmap(t *testing.T) {
+func TestMenuViewScrollsSoAnyNumberOfGamesFits(t *testing.T) {
 	m := New()
-	for len(m.games) < 12 {
-		m.games = append(m.games, catalog.Game{Name: "Next", Description: "Planned"})
+	for i := len(m.games); i < 30; i++ {
+		m.games = append(m.games, catalog.Game{Name: fmt.Sprintf("Next%02d", i), Description: "Planned"})
 	}
-	if lines := strings.Count(m.menuView(), "\n") + 1; lines > m.height {
-		t.Fatalf("menu with 12 games has %d lines, terminal is %d", lines, m.height)
+	for i := range m.games {
+		m.cursor = i
+		view := m.menuView()
+		if lines := strings.Count(view, "\n") + 1; lines > m.height {
+			t.Fatalf("cursor on %d: menu has %d lines, terminal is %d", i, lines, m.height)
+		}
+		if !strings.Contains(view, m.games[i].Name) {
+			t.Fatalf("cursor on %d: the selected game %s is not shown", i, m.games[i].Name)
+		}
+	}
+	const above, below = "─ ↑ ─", "─ ↓ ─"
+	m.cursor = 0
+	if view := m.menuView(); strings.Contains(view, above) || !strings.Contains(view, below) {
+		t.Fatalf("at the top the list must show only the arrow for games below:\n%s", view)
+	}
+	m.cursor = len(m.games) - 1
+	if view := m.menuView(); !strings.Contains(view, above) || strings.Contains(view, below) {
+		t.Fatalf("at the bottom the list must show only the arrow for games above:\n%s", view)
 	}
 }
 
@@ -261,9 +255,9 @@ func TestMenuViewDescribesOnlyTheSelectedGame(t *testing.T) {
 			if got := strings.Contains(view, g.Description); got != (g.Name == selected.Name) {
 				t.Fatalf("cursor on %s: description of %s shown = %v", selected.Name, g.Name, got)
 			}
-			if !strings.Contains(view, g.Name) {
-				t.Fatalf("cursor on %s: %s missing from the list", selected.Name, g.Name)
-			}
+		}
+		if !strings.Contains(view, selected.Name) {
+			t.Fatalf("cursor on %s: it is missing from the list", selected.Name)
 		}
 	}
 }

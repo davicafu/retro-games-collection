@@ -18,13 +18,16 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/debris"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/defrag"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/drone"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/fork"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/hack"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/leak"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/packet"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/patch"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/rack"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/runner"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/snake"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/sokoban"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/threads"
 )
 
 // Launch is what a game starts with: its high score table and, for a saved
@@ -78,6 +81,9 @@ func Games() []Game {
 		{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runDebrisGame},
 		{Name: "Rack", Like: "Donkey Kong", Description: "Climb the data center, grab the disks", Controls: "[arrows/WASD] walk/climb  [space] jump  [f] throw", Start: runRackGame},
 		{Name: "Defrag", Like: "Tetris", Description: "Fit the fragments, free the sectors", Controls: "[←→↓/ASD] move  [↑/W] rotate  [space] slam  [g] guides", Start: runDefragGame},
+		{Name: "Fork", Like: "Bomberman", Description: "Fork bomb the watchdogs, find the exit", Controls: "[arrows/WASD] move  [space] bomb", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runForkGame},
+		{Name: "Patch", Like: "Missile Command", Description: "Patch the exploits before they land", Controls: "[arrows/WASD] aim  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runPatchGame},
+		{Name: "Threads", Like: "Lemmings", Description: "Guide the threads to the join", Controls: "[arrows/WASD] cursor  [1-3] dig/block/build  [r] retry", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runThreadsGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Start: runHackGame},
 	}
 }
@@ -193,5 +199,32 @@ func runHackGame(ctx context.Context, provider input.Provider, screen render.Scr
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := hack.NewModule(ticker, screen, provider, rng).WithBoard(l.Board).WithSave(l.Save, l.Resume)
+	return module.Run(ctx)
+}
+
+func runPatchGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(patch.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := patch.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runThreadsGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(threads.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := threads.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runForkGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(fork.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := fork.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }

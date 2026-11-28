@@ -396,9 +396,14 @@ func (m Model) menuView() string {
 	boxLine(strings.Repeat(" ", inner))
 
 	// ─── Inner game list box ────────────────────────────────────
-	boxLine("  ┌" + strings.Repeat("─", innerBox) + "┐  ")
+	// The list shows menuRows games at a time and scrolls with the cursor;
+	// an arrow on the box's edge says more games are above or below.
+	first := max(0, m.cursor-menuRows+1)
+	last := min(len(m.games), first+menuRows)
+	boxLine(listEdge("┌", "┐", "↑", first > 0))
 
-	for i, g := range m.games {
+	for i := first; i < last; i++ {
+		g := m.games[i]
 		cur := "  "
 		nameStyle := lipgloss.NewStyle().Foreground(lipgloss.Color("15"))
 		if i == m.cursor {
@@ -418,7 +423,7 @@ func (m Model) menuView() string {
 		boxLine("  │ " + nameText + " │  ")
 	}
 
-	boxLine("  └" + strings.Repeat("─", innerBox) + "┘  ")
+	boxLine(listEdge("└", "┘", "↓", last < len(m.games)))
 
 	// Only the selected game is described, below the list, so the menu fits
 	// a 24-row terminal with every game of the roadmap.
@@ -432,6 +437,22 @@ func (m Model) menuView() string {
 	b.WriteString("╚" + strings.Repeat("═", inner) + "╝")
 
 	return b.String()
+}
+
+// menuRows is how many games the menu lists at once, so it fits a 24-row
+// terminal however many games the collection has.
+const menuRows = 12
+
+// listEdge is the top or bottom edge of the menu's game list, 36 columns
+// between its corners, with arrow in the middle when more games are hidden
+// past that edge.
+func listEdge(left, right, arrow string, more bool) string {
+	const width = 36
+	if !more {
+		return "  " + left + strings.Repeat("─", width) + right + "  "
+	}
+	side := (width - 3) / 2
+	return "  " + left + strings.Repeat("─", side) + " " + arrow + " " + strings.Repeat("─", width-3-side) + right + "  "
 }
 
 // panel draws a box like the menu's: a title, a separator, the lines and
