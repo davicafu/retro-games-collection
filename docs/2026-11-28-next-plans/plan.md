@@ -78,7 +78,7 @@ Frogger was dropped. It shares its lanes with Packet. What it has on top (moving
 
 ## 6. More games (chosen 2026-11-28)
 
-The user picked six more, all strong on a phone. Each is inspired by the genre only, with its own name and theme, like the rest.
+The user picked ten more, all strong on a phone. Each is inspired by the genre only, with its own name and theme, like the rest.
 
 | Inspired by | What it adds to the engine |
 |---|---|
@@ -88,8 +88,12 @@ The user picked six more, all strong on a phone. Each is inspired by the genre o
 | Tower defense | Placing defences, paths, an economy; fits the network theme |
 | Pipe Mania | Connecting a route before the flow reaches it |
 | Pong / air hockey | An opponent that predicts trajectories; two players on one screen |
+| Tron (light cycles) | Rivals that leave walls behind; an AI that hunts, two players on one screen |
+| Qix | Claiming areas by drawing lines; filling and measuring regions |
+| Puzzle Bobble | Aimed shots that bounce off walls; a hex grid and matching clusters |
+| Roguelike | Procedural dungeons, turns and a field of view |
 
-Proposed before and not decided yet: Qix-inspired (claiming areas), Puzzle Bobble-inspired (aimed shots, hex grid), a roguelike (procedural dungeons, field of view). Dropped: Boulder Dash, Pinball, Centipede, chess or draughts. Tron was asked about (L4).
+Dropped: Boulder Dash, Pinball, Centipede, chess or draughts.
 
 Order: after touch controls (item 4), which come first.
 
@@ -99,3 +103,4 @@ Order: after touch controls (item 4), which come first.
 - **L2** (2026-11-28, user): "vale, me parecen bien los 3 juegos, bomberman me encantaba de pequeño, redacta todo en lproximos planes, porque voy a limpiar contexto"
 - **L3** (2026-11-28, user): "me encantan esas ayudas, metelas en el juego para que salgan con el comando de ayuda; / en el botnet todos tienen las mismas vidas, un poco raro no? / primero control tactil, dame mas opciones de juegos ademas de esos para priorizarlos"
 - **L4** (2026-11-28, user): "me parecia bien la implementacion del botnet. / los 3 perfectos pvan para adentro y los de muy bien tambien. / los demas nada. que es el tron? / centretate en lo tactil ahora para el movil, lo ideal seria que todos lo juegos se pudieran jugar bien en el movil. que se podria hacer con los juegos mas anchos que no se puedan adaptar?" Botnet keeps one hit per scanner.
+- **L5** (2026-11-28, user): "vale entonces mete el tron tambien y los 3 propuestos tambien; / me quedo con la opcion 1. / continua con lo que falta de tactil"
