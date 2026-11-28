@@ -60,8 +60,15 @@ type Game struct {
 	// only for the last key pressed, and after a delay; a browser sees every
 	// held key, so it sends these steadily for as long as they are held.
 	Glides []input.Action
-	Start  Starter
+	// Buttons are the game's own buttons on a touch screen, next to the
+	// d-pad, OK and pause every game gets in the web app.
+	Buttons []Button
+	Start   Starter
 }
+
+// Button is an on-screen button of the web app's touch controls: its label
+// and the key it sends, named as the browser names keys.
+type Button struct{ Label, Key string }
 
 // Key names the game in the records files.
 func (g Game) Key() string { return strings.ToLower(g.Name) }
@@ -69,21 +76,23 @@ func (g Game) Key() string { return strings.ToLower(g.Name) }
 // Games is the collection in menu order. Each call returns a new slice.
 func Games() []Game {
 	sides := []input.Action{input.ActionLeft, input.ActionRight}
+	help := Button{"?", "?"}
+	fire := func(label string) Button { return Button{label, " "} }
 	return []Game{
 		{Name: "Snake", Description: "Navigate, eat, survive", Controls: "[arrows/WASD] move", Start: runSnakeGame},
-		{Name: "Sokoban", Description: "Push boxes to their targets", Controls: "[arrows/WASD] move  [u] undo  [?] help", Start: runSokobanGame},
-		{Name: "Runner", Like: "Chrome Dino", Description: "Jump, duck, keep running", Controls: "[↑/W/space] jump  [↓/S] duck", Start: runRunnerGame},
-		{Name: "Drone", Like: "Flappy Bird", Description: "Fly between the antennas", Controls: "[↑/W/space] thrust", Start: runDroneGame},
-		{Name: "Breach", Like: "Breakout", Description: "Infect your way through the firewall", Controls: "[←→/AD] move  [↑/W/space] launch", Glides: sides, Start: runBreachGame},
-		{Name: "Botnet", Like: "Space Invaders", Description: "Fire back at the antivirus waves", Controls: "[←→/AD] move  [↑/W/space] fire", Glides: sides, Start: runBotnetGame},
+		{Name: "Sokoban", Description: "Push boxes to their targets", Controls: "[arrows/WASD] move  [u] undo  [?] help", Buttons: []Button{{"Undo", "u"}, help}, Start: runSokobanGame},
+		{Name: "Runner", Like: "Chrome Dino", Description: "Jump, duck, keep running", Controls: "[↑/W/space] jump  [↓/S] duck", Buttons: []Button{fire("Jump")}, Start: runRunnerGame},
+		{Name: "Drone", Like: "Flappy Bird", Description: "Fly between the antennas", Controls: "[↑/W/space] thrust", Buttons: []Button{fire("Thrust")}, Start: runDroneGame},
+		{Name: "Breach", Like: "Breakout", Description: "Infect your way through the firewall", Controls: "[←→/AD] move  [↑/W/space] launch", Glides: sides, Buttons: []Button{fire("Launch")}, Start: runBreachGame},
+		{Name: "Botnet", Like: "Space Invaders", Description: "Fire back at the antivirus waves", Controls: "[←→/AD] move  [↑/W/space] fire", Glides: sides, Buttons: []Button{fire("Fire")}, Start: runBotnetGame},
 		{Name: "Leak", Like: "Pac-Man", Description: "Leak memory, dodge the collectors", Controls: "[arrows/WASD] move", Start: runLeakGame},
 		{Name: "Packet", Like: "Subway Surfers", Description: "Switch links, dodge the firewalls", Controls: "[↑↓/WS] switch link", Start: runPacketGame},
-		{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runDebrisGame},
-		{Name: "Rack", Like: "Donkey Kong", Description: "Climb the data center, grab the disks", Controls: "[arrows/WASD] walk/climb  [space] jump  [f] throw", Start: runRackGame},
-		{Name: "Defrag", Like: "Tetris", Description: "Fit the fragments, free the sectors", Controls: "[←→↓/ASD] move  [↑/W] rotate  [space] slam  [g] guides", Start: runDefragGame},
-		{Name: "Fork", Like: "Bomberman", Description: "Fork bomb the watchdogs, find the exit", Controls: "[arrows/WASD] move  [space] bomb  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runForkGame},
-		{Name: "Patch", Like: "Missile Command", Description: "Patch the exploits before they land", Controls: "[arrows/WASD] aim  [space] fire  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runPatchGame},
-		{Name: "Threads", Like: "Lemmings", Description: "Guide the threads to the join", Controls: "[arrows/WASD] cursor  [1-3] jobs  [r] retry  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Start: runThreadsGame},
+		{Name: "Debris", Like: "Asteroids", Description: "Clear the orbit of space debris", Controls: "[←→/AD] turn  [↑/W] thrust  [↓/S] brake  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{fire("Fire")}, Start: runDebrisGame},
+		{Name: "Rack", Like: "Donkey Kong", Description: "Climb the data center, grab the disks", Controls: "[arrows/WASD] walk/climb  [space] jump  [f] throw", Buttons: []Button{fire("Jump"), {"Throw", "f"}}, Start: runRackGame},
+		{Name: "Defrag", Like: "Tetris", Description: "Fit the fragments, free the sectors", Controls: "[←→↓/ASD] move  [↑/W] rotate  [space] slam  [g] guides", Buttons: []Button{fire("Slam"), {"Guides", "g"}}, Start: runDefragGame},
+		{Name: "Fork", Like: "Bomberman", Description: "Fork bomb the watchdogs, find the exit", Controls: "[arrows/WASD] move  [space] bomb  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{fire("Bomb"), help}, Start: runForkGame},
+		{Name: "Patch", Like: "Missile Command", Description: "Patch the exploits before they land", Controls: "[arrows/WASD] aim  [space] fire  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{fire("Fire"), help}, Start: runPatchGame},
+		{Name: "Threads", Like: "Lemmings", Description: "Guide the threads to the join", Controls: "[arrows/WASD] cursor  [1-3] jobs  [r] retry  [?] help", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{{"Dig", "1"}, {"Block", "2"}, {"Build", "3"}, {"Retry", "r"}, help}, Start: runThreadsGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Start: runHackGame},
 	}
 }

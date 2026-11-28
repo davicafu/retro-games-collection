@@ -391,6 +391,7 @@ function setPlaying(on) {
 
 function ended(error) {
   releaseKeys();
+  releaseTouch();
   setPlaying(false);
   track.reset();
   status.textContent = error ? `The game stopped: ${error}` : "";
@@ -400,6 +401,7 @@ function ended(error) {
 function play(game) {
   running = game;
   $("#hint").textContent = `[Esc] pause · ${game.typing ? "[ctrl+c]" : "[q]"} quit · ${game.controls}`;
+  buildButtons(game);
   show("play");
   status.textContent = "";
   grid = gridFor($(".stage"));
@@ -522,7 +524,119 @@ document.addEventListener("keydown", (event) => {
 });
 
 document.addEventListener("keyup", (event) => releaseKeys(event.key));
-window.addEventListener("blur", () => releaseKeys());
+window.addEventListener("blur", () => {
+  releaseKeys();
+  releaseTouch();
+});
+
+// ─── Touch ─────────────────────────────────────────────────────────────────
+
+// On touch screens a d-pad and the game's buttons sit under the board. They
+// send the keys the keyboard sends: glide keys repeat as held keys do, the
+// rest like a keyboard's own auto-repeat, so every game plays unchanged.
+const coarse = window.matchMedia("(pointer: coarse)");
+const AUTO_DELAY = 400; // ms before a held button repeats, as a keyboard
+const AUTO_EVERY = 50; // ms between its repeats
+const autos = new Map(); // key -> timer of a non-glide key held on screen
+const dpadKeys = []; // the arrow keys the d-pad holds now
+let dpadPointer = null;
+
+function showTouch() {
+  document.body.classList.toggle("touch", coarse.matches);
+}
+coarse.addEventListener("change", () => {
+  showTouch();
+  if (playing) fit();
+});
+showTouch();
+
+function touchDown(key) {
+  if (running?.held?.includes(key)) return holdKey(key);
+  window.retroKey(key);
+  // Moves and the main action repeat; OK, pause, help and the rest do not.
+  if (!key.startsWith("Arrow") && key !== " ") return;
+  autos.set(key, setTimeout(() => {
+    autos.set(key, setInterval(() => window.retroKey(key), AUTO_EVERY));
+  }, AUTO_DELAY));
+}
+
+function touchUp(key) {
+  if (autos.has(key)) {
+    clearTimeout(autos.get(key));
+    clearInterval(autos.get(key));
+    autos.delete(key);
+  }
+  releaseKeys(key);
+}
+
+function releaseTouch() {
+  for (const key of [...autos.keys()]) touchUp(key);
+  setDpad([]);
+  dpadPointer = null;
+  for (const b of $("#buttons").children) b.classList.remove("on");
+}
+
+function setDpad(next) {
+  const { press, release } = Pad.change(dpadKeys, next);
+  release.forEach(touchUp);
+  press.forEach(touchDown);
+  dpadKeys.splice(0, dpadKeys.length, ...next);
+  for (const arm of $("#dpad").children) {
+    const key = { up: "ArrowUp", right: "ArrowRight", down: "ArrowDown", left: "ArrowLeft" }[arm.classList[1]];
+    arm.classList.toggle("on", next.includes(key));
+  }
+}
+
+function aimDpad(event) {
+  const r = $("#dpad").getBoundingClientRect();
+  const glides = (running?.held?.length ?? 0) > 0;
+  setDpad(Pad.keys(event.clientX - (r.left + r.width / 2), event.clientY - (r.top + r.height / 2), r.width / 2, glides));
+}
+
+const dpad = $("#dpad");
+dpad.addEventListener("pointerdown", (event) => {
+  event.preventDefault();
+  dpad.setPointerCapture(event.pointerId);
+  dpadPointer = event.pointerId;
+  aimDpad(event);
+});
+dpad.addEventListener("pointermove", (event) => {
+  if (event.pointerId === dpadPointer) aimDpad(event);
+});
+for (const type of ["pointerup", "pointercancel"]) {
+  dpad.addEventListener(type, (event) => {
+    if (event.pointerId !== dpadPointer) return;
+    dpadPointer = null;
+    setDpad([]);
+  });
+}
+
+// buildButtons lays out the game's buttons, then OK and pause, which every
+// game takes: enter confirms menus, escape pauses.
+function buildButtons(game) {
+  const box = $("#buttons");
+  box.replaceChildren();
+  for (const { label, key } of [...game.buttons, { label: "OK", key: "Enter" }, { label: "❚❚", key: "Escape" }]) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.tabIndex = -1;
+    if (key === "Escape") b.className = "pause";
+    b.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      b.setPointerCapture(event.pointerId);
+      b.classList.add("on");
+      touchDown(key);
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      b.addEventListener(type, () => {
+        if (!b.classList.contains("on")) return;
+        b.classList.remove("on");
+        touchUp(key);
+      });
+    }
+    box.append(b);
+  }
+}
 
 // ─── Start ─────────────────────────────────────────────────────────────────
 

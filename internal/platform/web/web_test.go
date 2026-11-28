@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"testing"
 
+	"github.com/davidbarreiro/cli-games-collection/internal/catalog"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 )
@@ -76,5 +77,15 @@ func TestHeldKeysAreTheBrowserKeysThatSendTheActions(t *testing.T) {
 	}
 	if got := HeldKeys(nil); len(got) != 0 {
 		t.Errorf("HeldKeys(nil) = %v, want none", got)
+	}
+}
+
+func TestEveryTouchButtonSendsAKeyTheGamesTake(t *testing.T) {
+	for _, g := range catalog.Games() {
+		for _, b := range g.Buttons {
+			if b.Label == "" || !Forward(input.NewChannelInput(1), b.Key) {
+				t.Errorf("%s button %+v: needs a label and a key the game takes", g.Name, b)
+			}
+		}
 	}
 }

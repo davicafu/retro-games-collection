@@ -42,12 +42,17 @@
         <canvas id="board"></canvas>
       </div>
       <p class="hint" id="hint"></p>
+      <div class="pad" id="pad" aria-hidden="true">
+        <div class="dpad" id="dpad"><span class="arm up"></span><span class="arm right"></span><span class="arm down"></span><span class="arm left"></span></div>
+        <div class="buttons" id="buttons"></div>
+      </div>
     </section>
 
     <p id="status" role="status"></p>
   </main>
   <script src="wasm_exec.js"></script>
   <script src="motion.js"></script>
+  <script src="pad.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
