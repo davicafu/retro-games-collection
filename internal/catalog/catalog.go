@@ -21,6 +21,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/fork"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/hack"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/leak"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/merge"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/packet"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/patch"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/rack"
@@ -96,6 +97,7 @@ func Games() []Game {
 		{Name: "Fork", Like: "Bomberman", Description: "Fork bomb the watchdogs, find the exit", Controls: "[arrows/WASD] move  [space] bomb", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{fire("Bomb"), help}, Width: 60, Start: runForkGame},
 		{Name: "Patch", Like: "Missile Command", Description: "Patch the exploits before they land", Controls: "[arrows/WASD] aim  [space] fire", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{fire("Fire"), help}, Width: 65, Start: runPatchGame},
 		{Name: "Threads", Like: "Lemmings", Description: "Guide the threads to the join", Controls: "[arrows/WASD] cursor  [1-3] jobs  [r] retry", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{{"Dig", "1"}, {"Block", "2"}, {"Build", "3"}, {"Retry", "r"}, help}, Width: 74, Start: runThreadsGame},
+		{Name: "Merge", Like: "2048", Description: "Merge the blocks, keep memory free", Controls: "[arrows/WASD] slide  [u] undo", Buttons: []Button{{"Undo", "u"}, help}, Width: 39, Start: runMergeGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Width: 74, Start: runHackGame},
 	}
 }
@@ -238,5 +240,14 @@ func runForkGame(ctx context.Context, provider input.Provider, screen render.Scr
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := fork.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runMergeGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(merge.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := merge.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }

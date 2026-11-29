@@ -75,6 +75,7 @@ Actual gameplay runtime and loops must remain framework-independent.
 |    13 | Bomberman-inspired (Fork)          | Timed events, chain reactions, breakable maps  |
 |    14 | Missile Command-inspired (Patch)   | Aiming at a point, growing blast areas         |
 |    15 | Lemmings-inspired (Threads)        | Autonomous crowds, diggable terrain, selection |
+|    16 | 2048-inspired (Merge)              | Slide and merge on swipes, undo                |
 
 ---
 
@@ -216,6 +217,7 @@ go run . play defrag
 go run . play fork
 go run . play patch
 go run . play threads
+go run . play merge
 go run . play hack
 ```
 
