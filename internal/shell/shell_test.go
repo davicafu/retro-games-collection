@@ -730,27 +730,61 @@ func TestPlayingView_ShowsFrameAndOverlay(t *testing.T) {
 	}
 }
 
-func TestEveryGamesControlsHintFitsTheTerminal(t *testing.T) {
+func TestEveryGamesHintFitsTheTerminalAndAlwaysOffersHelp(t *testing.T) {
 	for _, g := range New().games {
-		if line := "  [ESC] pause  " + quitKey(g) + "  " + g.Controls; len([]rune(line)) > 80 {
-			t.Fatalf("%s controls hint is %d columns, wider than 80: %q", g.Name, len([]rune(line)), line)
+		for _, width := range []int{80, 60} {
+			lines := hintLines(g, width)
+			for _, line := range lines {
+				if n := len([]rune(line)); n > width {
+					t.Errorf("%s at %d columns: hint line is %d wide: %q", g.Name, width, n, line)
+				}
+			}
+			all := strings.Join(lines, "  ")
+			for _, part := range strings.Split(g.Controls, "  ") {
+				if !strings.Contains(all, part) {
+					t.Errorf("%s at %d columns: hint lost %q: %q", g.Name, width, part, lines)
+				}
+			}
+			if !g.Typing && !strings.Contains(lines[0], "[?] help") {
+				t.Errorf("%s at %d columns: [?] help must lead the hint: %q", g.Name, width, lines)
+			}
 		}
+	}
+}
+
+func TestTheGameScreenLeavesRoomForTheHint(t *testing.T) {
+	m, _ := New().Update(tea.WindowSizeMsg{Width: 60, Height: 24})
+	model := m.(Model)
+	for i, g := range model.games {
+		if g.Name == "Debris" {
+			model.cursor = i
+		}
+	}
+	model = model.launchGame(model.games[model.cursor], false)
+	defer model.gameCtrl.cancel()
+	frame := <-model.gameCtrl.frameCh
+	model.frame = frame
+	if n := len(strings.Split(model.playingView(), "\n")); n > 24 {
+		t.Fatalf("frame and hint take %d rows of a 24-row terminal", n)
+	}
+	if n := len(hintLines(model.games[model.cursor], 60)); n < 2 {
+		t.Fatalf("Debris's hint should wrap at 60 columns, got %d line", n)
 	}
 }
 
 func TestPlayingView_ShowsControlsOfTheRunningGame(t *testing.T) {
 	cases := map[string][]string{
-		"Snake":   {"[ESC] pause", "[q] quit", "[arrows/WASD] move"},
-		"Sokoban": {"[ESC] pause", "[q] quit", "[arrows/WASD] move", "[u] undo", "[?] help"},
-		"Runner":  {"[ESC] pause", "[q] quit", "[↑/W/space] jump", "[↓/S] duck"},
-		"Drone":   {"[ESC] pause", "[q] quit", "[↑/W/space] thrust"},
-		"Breach":  {"[ESC] pause", "[q] quit", "[←→/AD] move", "[↑/W/space] launch"},
-		"Botnet":  {"[ESC] pause", "[q] quit", "[←→/AD] move", "[↑/W/space] fire"},
-		"Leak":    {"[ESC] pause", "[q] quit", "[arrows/WASD] move"},
-		"Packet":  {"[ESC] pause", "[q] quit", "[↑↓/WS] switch link"},
-		"Debris":  {"[ESC] pause", "[q] quit", "[←→] turn", "[↑↓] thrust/brake", "[space] fire", "[?] help"},
-		"Rack":    {"[ESC] pause", "[q] quit", "[arrows] walk/climb", "[space] jump", "[f] throw", "[?] help"},
-		"Defrag":  {"[ESC] pause", "[q] quit", "[←→↓] move", "[↑] rotate", "[space] slam", "[?] help"},
+		"Snake":   {"[ESC] pause", "[?] help", "[q] quit", "[arrows/WASD] move"},
+		"Sokoban": {"[ESC] pause", "[?] help", "[q] quit", "[arrows/WASD] move", "[u] undo"},
+		"Runner":  {"[ESC] pause", "[?] help", "[q] quit", "[↑/W/space] jump", "[↓/S] duck"},
+		"Drone":   {"[ESC] pause", "[?] help", "[q] quit", "[↑/W/space] thrust"},
+		"Breach":  {"[ESC] pause", "[?] help", "[q] quit", "[←→/AD] move", "[↑/W/space] launch"},
+		"Botnet":  {"[ESC] pause", "[?] help", "[q] quit", "[←→/AD] move", "[↑/W/space] fire"},
+		"Leak":    {"[ESC] pause", "[?] help", "[q] quit", "[arrows/WASD] move"},
+		"Packet":  {"[ESC] pause", "[?] help", "[q] quit", "[↑↓/WS] switch link"},
+		"Debris":  {"[ESC] pause", "[?] help", "[q] quit", "[←→/AD] turn", "[↑/W] thrust", "[↓/S] brake", "[space] fire"},
+		"Rack":    {"[ESC] pause", "[?] help", "[q] quit", "[arrows/WASD] walk/climb", "[space] jump", "[f] throw"},
+		"Defrag":  {"[ESC] pause", "[?] help", "[q] quit", "[←→↓/ASD] move", "[↑/W] rotate", "[space] slam", "[g] guides"},
 		"Hack":    {"[ESC] pause", "[ctrl+c] quit", "[enter] run", "[↑↓] history", "[arrows/space] breach"},
 	}
 	for name, want := range cases {

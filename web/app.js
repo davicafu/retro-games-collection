@@ -412,7 +412,9 @@ function ended(error) {
 
 function play(game) {
   running = game;
-  $("#hint").textContent = `[Esc] pause · ${game.typing ? "[ctrl+c]" : "[q]"} quit · ${game.controls}`;
+  $("#hint").textContent = game.typing
+    ? `[Esc] pause · [ctrl+c] quit · ${game.controls}`
+    : `[Esc] pause · [?] help · [q] quit · ${game.controls}`;
   buildButtons(game);
   show("play");
   status.textContent = "";

@@ -380,7 +380,8 @@ func (m Model) launchGame(entry catalog.Game, resume bool) Model {
 	}
 	m.chInput = input.NewChannelInput(4)
 
-	screen := render.NewBufferScreen(m.width, m.height)
+	// The hint sits under the game, so the game gets the rows above it.
+	screen := render.NewBufferScreen(m.width, max(0, m.height-len(hintLines(entry, m.width))))
 	provider := m.chInput
 
 	go func() {
@@ -610,11 +611,40 @@ func (m Model) playingView() string {
 		return "Starting..."
 	}
 
-	overlay := lipgloss.NewStyle().
+	hint := lipgloss.NewStyle().
 		Foreground(lipgloss.Color("240")).
-		Render("  [ESC] pause  " + quitKey(m.games[m.cursor]) + "  " + m.games[m.cursor].Controls)
+		Render(strings.Join(hintLines(m.games[m.cursor], m.width), "\n"))
 
-	return m.frame + "\n" + overlay
+	return m.frame + "\n" + hint
+}
+
+// hintLines is the hint under a game: pause, help (but in Hack, where ? is
+// text and help is a command) and quit, then the game's controls, wrapped
+// at their separators to fit width columns (80 when unknown).
+func hintLines(g catalog.Game, width int) []string {
+	if width <= 0 {
+		width = 80
+	}
+	parts := []string{"[ESC] pause"}
+	if !g.Typing {
+		parts = append(parts, "[?] help")
+	}
+	parts = append(parts, quitKey(g))
+	parts = append(parts, strings.Split(g.Controls, "  ")...)
+	var lines []string
+	line := ""
+	for _, p := range parts {
+		switch {
+		case line == "":
+			line = "  " + p
+		case len([]rune(line+"  "+p)) > width:
+			lines = append(lines, line)
+			line = "  " + p
+		default:
+			line += "  " + p
+		}
+	}
+	return append(lines, line)
 }
 
 // frameBroadcaster wraps BufferScreen and sends snapshots, with their
