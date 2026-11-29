@@ -78,6 +78,7 @@ Actual gameplay runtime and loops must remain framework-independent.
 |    16 | 2048-inspired (Merge)              | Slide and merge on swipes, undo                |
 |    17 | Minesweeper-inspired (Scan)        | Deduction, cascading reveal, taps on the board |
 |    18 | Bejeweled-inspired (Swap)          | Swaps, cascades and combos against the clock   |
+|    19 | Pipe Mania-inspired (Route)        | Building a route before the flow reaches it    |
 
 ---
 
@@ -222,6 +223,7 @@ go run . play threads
 go run . play merge
 go run . play scan
 go run . play swap
+go run . play route
 go run . play hack
 ```
 

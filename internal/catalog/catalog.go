@@ -25,6 +25,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/packet"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/patch"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/rack"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/route"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/runner"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/scan"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/snake"
@@ -102,6 +103,7 @@ func Games() []Game {
 		{Name: "Merge", Like: "2048", Description: "Merge the blocks, keep memory free", Controls: "[arrows/WASD] slide  [u] undo", Buttons: []Button{{"Undo", "u"}, help}, Width: 39, Start: runMergeGame},
 		{Name: "Scan", Like: "Minesweeper", Description: "Scan the disk, flag bad sectors", Controls: "[arrows/WASD] move  [space] scan  [f] flag  [m] mode", Buttons: []Button{{"Flag", "m"}, help}, Width: 47, Start: runScanGame},
 		{Name: "Swap", Like: "Bejeweled", Description: "Swap tokens, line up three of a kind", Controls: "[arrows/WASD] move/swap  [space] select", Buttons: []Button{help}, Width: 42, Start: runSwapGame},
+		{Name: "Route", Like: "Pipe Mania", Description: "Lay the cables before the data flows", Controls: "[arrows/WASD] move  [space] lay  [f] flow now", Buttons: []Button{fire("Lay"), {"Flow", "f"}, help}, Width: 38, Start: runRouteGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Width: 74, Start: runHackGame},
 	}
 }
@@ -271,5 +273,14 @@ func runSwapGame(ctx context.Context, provider input.Provider, screen render.Scr
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := swap.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runRouteGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(route.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := route.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }

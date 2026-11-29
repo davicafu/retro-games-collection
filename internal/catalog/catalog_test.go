@@ -14,7 +14,7 @@ import (
 )
 
 func TestGamesListsTheCollectionInMenuOrder(t *testing.T) {
-	want := []string{"Snake", "Sokoban", "Runner", "Drone", "Breach", "Botnet", "Leak", "Packet", "Debris", "Rack", "Defrag", "Fork", "Patch", "Threads", "Merge", "Scan", "Swap", "Hack"}
+	want := []string{"Snake", "Sokoban", "Runner", "Drone", "Breach", "Botnet", "Leak", "Packet", "Debris", "Rack", "Defrag", "Fork", "Patch", "Threads", "Merge", "Scan", "Swap", "Route", "Hack"}
 	games := Games()
 	if len(games) != len(want) {
 		t.Fatalf("got %d games, want %d", len(games), len(want))
