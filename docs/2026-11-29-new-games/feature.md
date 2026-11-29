@@ -29,7 +29,7 @@ Branch: `feat/tui-v2` · Delivery: `ask-on-risk`, one commit per game, nothing p
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S1–S4, S6 | delegated (parallel units: four new packages with disjoint edit surfaces) | in progress | |
+| T1 | S1–S4, S6 | delegated (parallel units: four new packages with disjoint edit surfaces) | done | `internal/games/scan`: rules, render, module, help and viability tests (a solver that sees only the screen clears 31/40 first disks, threshold 60%); RED seen against skeletons, viability and help width written after. Width 47 (plays upright). M switches taps and space between scanning and flagging (Flag button). Catalog entry, README; pty 80×24: HUD shows SCAN, "[?] help", "[m] mode". |
 | T2 | S1–S4, S7 | delegated (parallel units) | done | `internal/games/merge`, 20 tests (rules, render, module, help, viability: a corner player reaches a 128 block and 1000 points over 5 seeds); RED seen against stubs, viability written after the rules. Width 39. Catalog entry, README; pty 80×24 `play merge`: board, "[?] help", "[u] undo". |
 | T3 | S1–S4, S8 | delegated (parallel units) | in progress | |
 | T4 | S1–S4, S9 | delegated (parallel units) | in progress | |
