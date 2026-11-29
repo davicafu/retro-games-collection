@@ -31,7 +31,7 @@ Branch: `feat/tui-v2` · Delivery: `ask-on-risk`, one commit per game, nothing p
 |---|---|---|---|---|
 | T1 | S1–S4, S6 | delegated (parallel units: four new packages with disjoint edit surfaces) | done | `internal/games/scan`: rules, render, module, help and viability tests (a solver that sees only the screen clears 31/40 first disks, threshold 60%); RED seen against skeletons, viability and help width written after. Width 47 (plays upright). M switches taps and space between scanning and flagging (Flag button). Catalog entry, README; pty 80×24: HUD shows SCAN, "[?] help", "[m] mode". |
 | T2 | S1–S4, S7 | delegated (parallel units) | done | `internal/games/merge`, 20 tests (rules, render, module, help, viability: a corner player reaches a 128 block and 1000 points over 5 seeds); RED seen against stubs, viability written after the rules. Width 39. Catalog entry, README; pty 80×24 `play merge`: board, "[?] help", "[u] undo". |
-| T3 | S1–S4, S8 | delegated (parallel units) | in progress | |
+| T3 | S1–S4, S8 | delegated (parallel units) | done | `internal/games/swap`: 8×8 board, 60 s timer extended by matches, cascades over ticks, combos, shuffle; tap selects and a tap on a neighbour swaps. RED seen for the rules against a stub, render/module RED as a compile failure. Viability: one swap per second lasts 508–660 s over 5 seeds (threshold 90 s). Board 34 columns, declared Width 42 for the help box. Catalog entry, README; pty 80×24: "[?] help", "[space] select", Score. |
 | T4 | S1–S4, S9 | delegated (parallel units) | in progress | |
 | T5 | S5 for T1–T4 | inline (parent: catalog, README, shared tests) | in progress | Merge wired (menu description kept under the menu width). |
 | T6–T11 | S1–S5, S10–S15 | next batches | pending | |

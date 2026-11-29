@@ -29,6 +29,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/scan"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/snake"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/sokoban"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/swap"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/threads"
 )
 
@@ -100,6 +101,7 @@ func Games() []Game {
 		{Name: "Threads", Like: "Lemmings", Description: "Guide the threads to the join", Controls: "[arrows/WASD] cursor  [1-3] jobs  [r] retry", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{{"Dig", "1"}, {"Block", "2"}, {"Build", "3"}, {"Retry", "r"}, help}, Width: 74, Start: runThreadsGame},
 		{Name: "Merge", Like: "2048", Description: "Merge the blocks, keep memory free", Controls: "[arrows/WASD] slide  [u] undo", Buttons: []Button{{"Undo", "u"}, help}, Width: 39, Start: runMergeGame},
 		{Name: "Scan", Like: "Minesweeper", Description: "Scan the disk, flag bad sectors", Controls: "[arrows/WASD] move  [space] scan  [f] flag  [m] mode", Buttons: []Button{{"Flag", "m"}, help}, Width: 47, Start: runScanGame},
+		{Name: "Swap", Like: "Bejeweled", Description: "Swap tokens, line up three of a kind", Controls: "[arrows/WASD] move/swap  [space] select", Buttons: []Button{help}, Width: 42, Start: runSwapGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Width: 74, Start: runHackGame},
 	}
 }
@@ -260,5 +262,14 @@ func runScanGame(ctx context.Context, provider input.Provider, screen render.Scr
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := scan.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runSwapGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(swap.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := swap.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }

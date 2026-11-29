@@ -77,6 +77,7 @@ Actual gameplay runtime and loops must remain framework-independent.
 |    15 | Lemmings-inspired (Threads)        | Autonomous crowds, diggable terrain, selection |
 |    16 | 2048-inspired (Merge)              | Slide and merge on swipes, undo                |
 |    17 | Minesweeper-inspired (Scan)        | Deduction, cascading reveal, taps on the board |
+|    18 | Bejeweled-inspired (Swap)          | Swaps, cascades and combos against the clock   |
 
 ---
 
@@ -220,6 +221,7 @@ go run . play patch
 go run . play threads
 go run . play merge
 go run . play scan
+go run . play swap
 go run . play hack
 ```
 
