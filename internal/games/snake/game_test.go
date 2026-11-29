@@ -1,6 +1,11 @@
 package snake
 
-import "testing"
+import (
+	"context"
+	"testing"
+
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
+)
 
 func TestGame_UpdateMovesHeadAndGrowsOnFood(t *testing.T) {
 	g := NewGame(Config{
@@ -266,5 +271,41 @@ func TestGame_UpdateEndsWhenNoFoodCellRemains(t *testing.T) {
 	}
 	if got := g.Food(); len(got) != 0 {
 		t.Fatalf("expected no food remaining, got %+v", got)
+	}
+}
+
+func TestGame_CrashMarksTheHeadAndTheSegmentItHit(t *testing.T) {
+	g := NewGame(Config{Width: 8, Height: 8, Start: Position{X: 2, Y: 2}, Food: []Position{{X: 3, Y: 2}}})
+	g.Update(DirectionRight) // eat (3,2), body = [(3,2), (2,2)]
+	g.Update(DirectionLeft)  // turning back runs into the neck (2,2)
+	got := g.Crash()
+	if !g.Dead() || len(got) != 2 || got[0] != (Position{X: 3, Y: 2}) || got[1] != (Position{X: 2, Y: 2}) {
+		t.Fatalf("crash = %v (dead %v), want head (3,2) and neck (2,2)", got, g.Dead())
+	}
+}
+
+func TestGame_CrashIntoAWallMarksTheHead(t *testing.T) {
+	g := NewGame(Config{Width: 3, Height: 3, Start: Position{X: 2, Y: 1}})
+	g.Update(DirectionRight)
+	if got := g.Crash(); len(got) != 1 || got[0] != (Position{X: 2, Y: 1}) {
+		t.Fatalf("crash = %v, want the head (2,1)", got)
+	}
+}
+
+func TestTheRoundShowsTheCrashForAMomentBeforeItIsOver(t *testing.T) {
+	g := NewGame(Config{Width: 3, Height: 3, Start: Position{X: 2, Y: 1}})
+	r := newRound(g)
+	r.direction = DirectionRight
+	ctx := context.Background()
+	for i := 0; i < crashTicks; i++ {
+		if err := r.Update(ctx, input.FrameInput{}); err != nil {
+			t.Fatalf("update %d: %v", i, err)
+		}
+		if r.Over() {
+			t.Fatalf("over after %d updates, want the crash shown for %d", i+1, crashTicks)
+		}
+	}
+	if err := r.Update(ctx, input.FrameInput{}); err != nil || !r.Over() {
+		t.Fatalf("after the moment: over %v, err %v; want over", r.Over(), err)
 	}
 }

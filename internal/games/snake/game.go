@@ -37,6 +37,7 @@ type Game struct {
 	selector  FoodSelector
 	score     int
 	dead      bool
+	crash     []Position // the cells of the fatal move, to show why it ended
 }
 
 func NewGame(cfg Config) *Game {
@@ -59,11 +60,13 @@ func (g *Game) Update(direction Direction) error {
 	next := Position{X: head.X + direction.DX, Y: head.Y + direction.DY}
 	if next.X < 0 || next.Y < 0 || next.X >= g.width || next.Y >= g.height {
 		g.dead = true
+		g.crash = []Position{head}
 		return nil
 	}
 	for _, segment := range g.body {
 		if next == segment {
 			g.dead = true
+			g.crash = []Position{head, segment}
 			return nil
 		}
 	}
@@ -128,6 +131,10 @@ func (g *Game) Head() Position { return g.body[0] }
 func (g *Game) Length() int    { return len(g.body) }
 func (g *Game) Score() int     { return g.score }
 func (g *Game) Dead() bool     { return g.dead }
+
+// Crash is where the snake crashed: its head, and the segment it ran into
+// if it ran into itself; empty while it lives or when the board filled up.
+func (g *Game) Crash() []Position { return append([]Position(nil), g.crash...) }
 func (g *Game) Body() []Position {
 	return append([]Position(nil), g.body...)
 }

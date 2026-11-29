@@ -27,7 +27,7 @@ func (p *scriptedProvider) Poll() input.FrameInput {
 }
 
 func newSession(cfg Config) *session.Session {
-	return session.New(func() session.Round { return round{NewGame(cfg)} })
+	return session.New(func() session.Round { return newRound(NewGame(cfg)) })
 }
 
 func snakeOf(s *session.Session) *Game { return s.Round().(round).Game }
@@ -36,7 +36,7 @@ func snakeOf(s *session.Session) *Game { return s.Round().(round).Game }
 var wallConfig = Config{Width: 3, Height: 3, Start: Position{X: 1, Y: 0}}
 
 func TestRound_UpdatePreservesDirectionAcrossEmptyFrame(t *testing.T) {
-	r := round{NewGame(Config{Width: 12, Height: 12, Start: Position{X: 1, Y: 1}, Food: []Position{{X: 4, Y: 1}}})}
+	r := newRound(NewGame(Config{Width: 12, Height: 12, Start: Position{X: 1, Y: 1}, Food: []Position{{X: 4, Y: 1}}}))
 
 	if err := r.Update(context.Background(), input.FrameInput{Actions: []input.Action{input.ActionDown}}); err != nil {
 		t.Fatalf("expected first update to succeed, got %v", err)
@@ -134,6 +134,10 @@ func TestSession_DeathShowsGameOverWithScore(t *testing.T) {
 	if !snakeOf(s).Dead() {
 		t.Fatal("expected snake to be dead after wall collision")
 	}
+	if _, open := s.Overlay(); open {
+		t.Fatal("the crash must show before the Game Over overlay covers the board")
+	}
+	showCrash(s)
 	m, open := s.Overlay()
 	if !open || m.Title() != "Game Over" {
 		t.Fatal("expected Game Over overlay after death")
@@ -149,6 +153,7 @@ func TestSession_DeathShowsGameOverWithScore(t *testing.T) {
 func TestSession_GameOverRestartResetsState(t *testing.T) {
 	s := newSession(wallConfig)
 	s.Update(context.Background(), input.FrameInput{Actions: []input.Action{input.ActionUp}})
+	showCrash(s)
 
 	// Restart is selected first; Q confirms the selection on Game Over.
 	if err := s.Update(context.Background(), input.FrameInput{Actions: []input.Action{input.ActionQuit}}); err != nil {
@@ -169,6 +174,7 @@ func TestSession_GameOverRestartResetsState(t *testing.T) {
 func TestSession_GameOverMenuExitsGame(t *testing.T) {
 	s := newSession(wallConfig)
 	s.Update(context.Background(), input.FrameInput{Actions: []input.Action{input.ActionUp}})
+	showCrash(s)
 	s.Update(context.Background(), input.FrameInput{Actions: []input.Action{input.ActionDown}})
 
 	if err := s.Update(context.Background(), input.FrameInput{Actions: []input.Action{input.ActionSelect}}); err != nil {
@@ -204,5 +210,12 @@ func TestModule_RunUsesInjectedSelectorForRespawnPath(t *testing.T) {
 
 	if got := snapshot[3][1]; got == '•' {
 		t.Fatalf("expected non-fallback selection, but fallback cell (0,0) contains food")
+	}
+}
+
+// showCrash lets the crash moment pass, after which the round is over.
+func showCrash(s *session.Session) {
+	for range crashTicks {
+		s.Update(context.Background(), input.FrameInput{})
 	}
 }

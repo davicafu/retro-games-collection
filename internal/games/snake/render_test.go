@@ -11,7 +11,7 @@ import (
 // screen (9+col, 5+row).
 func TestDrawCentresTheBoardInTheCommonFrame(t *testing.T) {
 	screen := render.NewBufferScreen(30, 20)
-	Draw(screen, 3, []Position{{X: 11, Y: 11}}, []Position{{X: 0, Y: 0}})
+	Draw(screen, 3, []Position{{X: 11, Y: 11}}, []Position{{X: 0, Y: 0}}, nil)
 
 	rows, colors := screen.Rows(), screen.Colors()
 	for _, c := range []struct {
@@ -30,5 +30,16 @@ func TestDrawCentresTheBoardInTheCommonFrame(t *testing.T) {
 	}
 	if rows[5][9] != '•' || colors[5][9] != render.ColorRed {
 		t.Errorf("food at (9,5) = %q %v, want red •", rows[5][9], colors[5][9])
+	}
+}
+
+func TestDrawLightsTheCrashInYellow(t *testing.T) {
+	screen := render.NewBufferScreen(30, 20)
+	Draw(screen, 0, []Position{{X: 1, Y: 0}, {X: 0, Y: 0}}, nil, []Position{{X: 1, Y: 0}, {X: 0, Y: 0}})
+	colors := screen.Colors()
+	for _, x := range []int{9, 10} {
+		if colors[5][x] != render.ColorYellow {
+			t.Errorf("crash cell (%d,5) = %v, want yellow", x, colors[5][x])
+		}
 	}
 }
