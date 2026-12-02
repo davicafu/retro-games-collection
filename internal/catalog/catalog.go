@@ -19,6 +19,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/debris"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/defrag"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/drone"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/firewall"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/fork"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/hack"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/leak"
@@ -113,6 +114,7 @@ func Games() []Game {
 		{Name: "Trace", Like: "Tron", Description: "Outlast the daemons' light trails", Controls: "[arrows/WASD] turn  [1/2] players", Buttons: []Button{help}, Width: 42, Start: runTraceGame},
 		{Name: "Partition", Like: "Qix", Description: "Claim the disk, dodge the scanners", Controls: "[arrows/WASD] move/draw", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{help}, Width: 42, Start: runPartitionGame},
 		{Name: "Burst", Like: "Puzzle Bobble", Description: "Pop the packet cluster", Controls: "[←→/AD] aim  [↑/W/space] fire", Glides: sides, Buttons: []Button{fire("Fire"), help}, Width: 41, Start: runBurstGame},
+		{Name: "Firewall", Like: "Tower defense", Description: "Build defences, stop the packets", Controls: "[arrows/WASD] cursor  [1-3] build  [x] sell  [space] wave", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{{"Filter", "1"}, {"Scanner", "2"}, {"Throttle", "3"}, {"Sell", "x"}, fire("Wave"), help}, Width: 42, Start: runFirewallGame},
 		{Name: "Root", Like: "Rogue", Description: "Descend the directory tree to root", Controls: "[arrows/WASD] move/attack  [.] wait  [e] patch", Buttons: []Button{{"Wait", "."}, {"Patch", "e"}, help}, Width: 42, Start: runRootGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Width: 74, Start: runHackGame},
 	}
@@ -337,5 +339,14 @@ func runRootGame(ctx context.Context, provider input.Provider, screen render.Scr
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := root.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runFirewallGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(firewall.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := firewall.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }

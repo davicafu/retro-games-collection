@@ -14,7 +14,7 @@ import (
 )
 
 func TestGamesListsTheCollectionInMenuOrder(t *testing.T) {
-	want := []string{"Snake", "Sokoban", "Runner", "Drone", "Breach", "Botnet", "Leak", "Packet", "Debris", "Rack", "Defrag", "Fork", "Patch", "Threads", "Merge", "Scan", "Swap", "Route", "Ping", "Trace", "Partition", "Burst", "Root", "Hack"}
+	want := []string{"Snake", "Sokoban", "Runner", "Drone", "Breach", "Botnet", "Leak", "Packet", "Debris", "Rack", "Defrag", "Fork", "Patch", "Threads", "Merge", "Scan", "Swap", "Route", "Ping", "Trace", "Partition", "Burst", "Firewall", "Root", "Hack"}
 	games := Games()
 	if len(games) != len(want) {
 		t.Fatalf("got %d games, want %d", len(games), len(want))
@@ -93,6 +93,7 @@ func TestOnlyTheShipPaddleAndCrosshairGamesGlideWhileAKeyIsHeld(t *testing.T) {
 		"ping":      sides,
 		"burst":     sides,
 		"debris":    {input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown},
+		"firewall":  {input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown},
 		"fork":      {input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown},
 		"patch":     {input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown},
 		"partition": {input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown},
