@@ -52,7 +52,35 @@ func TestYourPaddleIsCyanTheRivalRedAndTheBallDrawn(t *testing.T) {
 		t.Fatalf("the rival drawn %q in colour %d", s.Rows()[y][x], s.Colors()[y][x])
 	}
 	x, y = f.Cell(5, 6)
-	if s.Rows()[y][x] != glyphBall {
-		t.Fatalf("ball cell shows %q", s.Rows()[y][x])
+	if s.Rows()[y][x] != '▄' || s.Colors()[y][x] != colorBall {
+		t.Fatalf("ball cell shows %q in colour %d", s.Rows()[y][x], s.Colors()[y][x])
+	}
+}
+
+// The ball glides in half-cell steps, as Breach's virus does, instead of
+// jumping a whole cell.
+func TestTheBallIsDrawnInTheHalfCellItIsIn(t *testing.T) {
+	cases := []struct {
+		name   string
+		bx, by int
+		want   map[int]rune // column -> glyph on row 6
+	}{
+		{"upper half", 5*SubCells + SubCells/2, 6*SubCells + 1, map[int]rune{4: ' ', 5: '▀', 6: ' '}},
+		{"lower half", 5*SubCells + SubCells/2, 6*SubCells + SubCells - 1, map[int]rune{4: ' ', 5: '▄', 6: ' '}},
+		{"left edge", 5 * SubCells, 6*SubCells + 1, map[int]rune{4: '▝', 5: '▘', 6: ' '}},
+		{"right edge", 6*SubCells - 1, 6*SubCells + 1, map[int]rune{4: ' ', 5: '▝', 6: '▘'}},
+		{"against the wall", 0, 6*SubCells + 1, map[int]rune{0: '▀', 1: ' '}},
+	}
+	for _, c := range cases {
+		g := newTestGame(false)
+		place(g, 0, 0, 0, 0)
+		g.bx, g.by = c.bx, c.by
+		s, f := drawn(g)
+		for col, want := range c.want {
+			x, y := f.Cell(col, 6)
+			if got := s.Rows()[y][x]; got != want {
+				t.Errorf("%s: column %d = %q, want %q", c.name, col, got, want)
+			}
+		}
 	}
 }

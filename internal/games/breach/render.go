@@ -8,24 +8,17 @@ import (
 )
 
 const (
-	// The virus is drawn as a half block so it moves in half-cell steps,
-	// across two cells as two quarter blocks between columns.
-	glyphVirusHigh      = '▀'
-	glyphVirusLow       = '▄'
-	glyphVirusHighLeft  = '▘'
-	glyphVirusHighRight = '▝'
-	glyphVirusLowLeft   = '▖'
-	glyphVirusLowRight  = '▗'
-	glyphInjector       = '▀'
-	glyphHP3            = '█'
-	glyphHP2            = '▓'
-	glyphHP1            = '░'
-	glyphSolid          = '╳'
-	glyphBlockL         = '▐'
-	glyphBlockR         = '▌'
-	glyphWide           = 'W'
-	glyphCatch          = 'C'
-	glyphLife           = '♥'
+	// The virus is drawn in half-cell steps by render.HalfBlock.
+	glyphInjector = '▀'
+	glyphHP3      = '█'
+	glyphHP2      = '▓'
+	glyphHP1      = '░'
+	glyphSolid    = '╳'
+	glyphBlockL   = '▐'
+	glyphBlockR   = '▌'
+	glyphWide     = 'W'
+	glyphCatch    = 'C'
+	glyphLife     = '♥'
 
 	launchHint = "↑ to launch"
 )
@@ -79,29 +72,11 @@ func Draw(screen render.Screen, g *Game) {
 	for col := x; col < x+w; col++ {
 		set(screen, f, col, height-1, glyphInjector, colorInjector)
 	}
-	if col, row := g.BallCell(); row < height {
-		drawVirus(screen, f, g, col, row)
-	}
-}
-
-// drawVirus draws the virus a cell wide at the nearest half column: in its
-// own cell, or near an edge half in it and half in the neighbour, unless
-// the neighbour is a wall, a block or the injector.
-func drawVirus(screen render.Screen, f render.Frame, g *Game, col, row int) {
-	whole, left, right := glyphVirusHigh, glyphVirusHighLeft, glyphVirusHighRight
-	if g.BallInLowerHalf() {
-		whole, left, right = glyphVirusLow, glyphVirusLowLeft, glyphVirusLowRight
-	}
-	bx, _ := g.Ball()
-	switch sub := bx % SubCells; {
-	case sub < SubCells/4 && free(g, col-1, row):
-		set(screen, f, col-1, row, right, render.ColorDefault)
-		set(screen, f, col, row, left, render.ColorDefault)
-	case sub >= 3*SubCells/4 && free(g, col+1, row):
-		set(screen, f, col, row, right, render.ColorDefault)
-		set(screen, f, col+1, row, left, render.ColorDefault)
-	default:
-		set(screen, f, col, row, whole, render.ColorDefault)
+	if _, row := g.BallCell(); row < height {
+		bx, by := g.Ball()
+		for _, c := range render.HalfBlock(bx, by, SubCells, func(col, row int) bool { return free(g, col, row) }) {
+			set(screen, f, c.Col, c.Row, c.Rune, render.ColorDefault)
+		}
 	}
 }
 

@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	glyphBall   = '●'
+	glyphBall   = '▀' // as the help shows it; render.HalfBlock draws it in half-cell steps
 	glyphBottom = '▀' // your paddle, hugging the bottom border
 	glyphTop    = '▄' // the rival's, hugging the top border
 	glyphNet    = '╌'
@@ -48,9 +48,20 @@ func Draw(screen render.Screen, g *Game) {
 		set(screen, f, bx+i, CourtHeight-1, glyphBottom, colorBottom)
 		set(screen, f, tx+i, 0, glyphTop, colorTop)
 	}
-	if col, row := g.BallCell(); row >= 0 && row < CourtHeight {
-		set(screen, f, col, row, glyphBall, colorBall)
+	if _, row := g.BallCell(); row >= 0 && row < CourtHeight {
+		x, y := g.Ball()
+		for _, c := range render.HalfBlock(x, y, SubCells, func(col, row int) bool { return free(g, col, row) }) {
+			set(screen, f, c.Col, c.Row, c.Rune, colorBall)
+		}
 	}
+}
+
+// free reports whether the ball may spill into a cell: inside the court and
+// off both paddles.
+func free(g *Game, col, row int) bool {
+	bx, tx := g.Paddles()
+	on := func(x int) bool { return col >= x && col < x+PaddleWidth }
+	return col >= 0 && col < CourtWidth && !(row == CourtHeight-1 && on(bx)) && !(row == 0 && on(tx))
 }
 
 func set(screen render.Screen, f render.Frame, col, row int, glyph rune, color render.Color) {

@@ -293,9 +293,6 @@ func (g *Game) Ball() (int, int) { return g.bx, g.by }
 // BallCell returns the virus cell (column, row).
 func (g *Game) BallCell() (int, int) { return g.bx / SubCells, g.by / SubCells }
 
-// BallInLowerHalf reports that the virus is in the lower half of its cell.
-func (g *Game) BallInLowerHalf() bool { return g.by%SubCells >= SubCells/2 }
-
 func (g *Game) Velocity() (int, int) { return g.vx, g.vy }
 func (g *Game) Launched() bool       { return g.launched }
 func (g *Game) Lives() int           { return g.lives }

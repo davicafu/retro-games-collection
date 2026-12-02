@@ -7,6 +7,16 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 )
 
+// The virus's glyphs, as render.HalfBlock draws it.
+const (
+	glyphVirusHigh      = '▀'
+	glyphVirusLow       = '▄'
+	glyphVirusHighLeft  = '▘'
+	glyphVirusHighRight = '▝'
+	glyphVirusLowLeft   = '▖'
+	glyphVirusLowRight  = '▗'
+)
+
 func drawRows(g *Game) [][]rune {
 	screen := render.NewBufferScreen(80, 24)
 	Draw(screen, g)
