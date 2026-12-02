@@ -81,7 +81,8 @@ Actual gameplay runtime and loops must remain framework-independent.
 |    19 | Pipe Mania-inspired (Route)        | Building a route before the flow reaches it    |
 |    20 | Pong-inspired (Ping)               | A rival that predicts the ball, two players    |
 |    21 | Tron-inspired (Trace)              | Rivals that hunt and leave walls, two players  |
-|    22 | Puzzle Bobble-inspired (Burst)     | Aimed bank shots, hex grid, matching clusters  |
+|    22 | Qix-inspired (Partition)           | Claiming areas by drawing lines, flood fills   |
+|    23 | Puzzle Bobble-inspired (Burst)     | Aimed bank shots, hex grid, matching clusters  |
 
 ---
 
@@ -229,6 +230,7 @@ go run . play swap
 go run . play route
 go run . play ping
 go run . play trace
+go run . play partition
 go run . play burst
 go run . play hack
 ```
