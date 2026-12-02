@@ -80,6 +80,8 @@ Actual gameplay runtime and loops must remain framework-independent.
 |    18 | Bejeweled-inspired (Swap)          | Swaps, cascades and combos against the clock   |
 |    19 | Pipe Mania-inspired (Route)        | Building a route before the flow reaches it    |
 |    20 | Pong-inspired (Ping)               | A rival that predicts the ball, two players    |
+|    21 | Tron-inspired (Trace)              | Rivals that hunt and leave walls, two players  |
+|    22 | Puzzle Bobble-inspired (Burst)     | Aimed bank shots, hex grid, matching clusters  |
 
 ---
 
@@ -226,6 +228,8 @@ go run . play scan
 go run . play swap
 go run . play route
 go run . play ping
+go run . play trace
+go run . play burst
 go run . play hack
 ```
 

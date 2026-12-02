@@ -15,6 +15,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/botnet"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/breach"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/burst"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/debris"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/defrag"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/drone"
@@ -33,6 +34,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/sokoban"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/swap"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/threads"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/trace"
 )
 
 // Launch is what a game starts with: its high score table and, for a saved
@@ -106,6 +108,8 @@ func Games() []Game {
 		{Name: "Swap", Like: "Bejeweled", Description: "Swap tokens, line up three of a kind", Controls: "[arrows/WASD] move/swap  [space] select", Buttons: []Button{help}, Width: 42, Start: runSwapGame},
 		{Name: "Route", Like: "Pipe Mania", Description: "Lay the cables before the data flows", Controls: "[arrows/WASD] move  [space] lay  [f] flow now", Buttons: []Button{fire("Lay"), {"Flow", "f"}, help}, Width: 38, Start: runRouteGame},
 		{Name: "Ping", Like: "Pong", Description: "Bounce the packet past the rival", Controls: "[←→/AD] move  [1/2] players", Glides: sides, Buttons: []Button{help}, Width: 40, Start: runPingGame},
+		{Name: "Trace", Like: "Tron", Description: "Outlast the daemons' light trails", Controls: "[arrows/WASD] turn  [1/2] players", Buttons: []Button{help}, Width: 42, Start: runTraceGame},
+		{Name: "Burst", Like: "Puzzle Bobble", Description: "Pop the packet cluster", Controls: "[←→/AD] aim  [↑/W/space] fire", Glides: sides, Buttons: []Button{fire("Fire"), help}, Width: 41, Start: runBurstGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Width: 74, Start: runHackGame},
 	}
 }
@@ -293,5 +297,23 @@ func runPingGame(ctx context.Context, provider input.Provider, screen render.Scr
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := ping.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runTraceGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(trace.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := trace.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runBurstGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(burst.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := burst.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }
