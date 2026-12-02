@@ -124,3 +124,28 @@ func (r round) Help() []overlay.Section {
 		),
 	}
 }
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Cada jugada desliza cada bloque;",
+			"dos bloques iguales que chocan se",
+			"unen en su suma, y la puntúas.",
+			"Sale un 2 o un 4 nuevo por jugada.",
+		),
+		overlay.Text(
+			fmt.Sprintf("Pequeño %s, grande %s", sample(2), sample(256)),
+			fmt.Sprintf("Consigue %s y luego sigue:", sample(Goal)),
+			"acaba cuando no quedan jugadas.",
+		),
+		overlay.Text(
+			"Flechas/WASD/arrastrar: deslizar",
+			"U: deshacer última jugada, una vez",
+			"P/ESC: pausa   ?/H: esta ayuda",
+			"Q: salir",
+		),
+	}
+}

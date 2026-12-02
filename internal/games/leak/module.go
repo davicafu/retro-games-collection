@@ -85,6 +85,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal, the collectors and the malloc, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -101,5 +102,24 @@ func (r round) Help() []overlay.Section {
 		),
 		overlay.Text("Arrows/WASD: move"),
 		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Eres %s: cómete cada byte %c", spriteLeak, glyphByte),
+			fmt.Sprintf("Bytes %c 10, mallocs %c 50 puntos", glyphByte, glyphMalloc),
+			fmt.Sprintf("Los colectores %s %s %s", spriteCollector[KindTracer], spriteCollector[KindInterceptor], spriteCollector[KindWanderer]),
+			fmt.Sprintf("cuestan una vida %c", glyphLife),
+		),
+		overlay.Text(
+			fmt.Sprintf("Con un malloc huyen %s: cómelos", spriteFleeing),
+			"por 100, 200, 400 puntos",
+			fmt.Sprintf("Parpadean %s al pasarse el efecto", spriteWearing),
+		),
+		overlay.Text("Flechas/WASD: mover"),
+		overlay.Text("P/ESC: pausa ?/H: ayuda Q: salir"),
 	}
 }

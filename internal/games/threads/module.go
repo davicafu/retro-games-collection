@@ -143,3 +143,24 @@ func (r round) Help() []overlay.Section {
 		overlay.Text("Arrows/WASD: cursor   1-3: jobs   R: retry (costs a life)", "P/ESC: pause   ?/H: this help   Q: quit"),
 	}
 }
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Los hilos caminan solos desde %s hasta la unión %s", spriteFork, spriteJoin),
+			"Salva tantos como pide el HUD (Saved 3/5) para seguir",
+		),
+		overlay.Text(
+			fmt.Sprintf("Mueve el cursor %s sobre un hilo y dale una tarea:", spriteCursor),
+			fmt.Sprintf("1 excavar hacia abajo %s, a través de %s pero no del metal %s", spriteDigger, spriteSoft, spriteMetal),
+			fmt.Sprintf("2 bloquear %s: los demás dan media vuelta", spriteBlocker),
+			fmt.Sprintf("3 construir delante un escalón que sube %s", spriteBuilderRight),
+			"Cada tarea tiene unos pocos usos por nivel, contados en el HUD",
+			fmt.Sprintf("Los hilos mueren en %s, por una caída larga o al salir por abajo", spriteFault),
+		),
+		overlay.Text("Flechas/WASD: cursor   1-3: tareas   R: reintentar (cuesta una vida)", "P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
+	}
+}

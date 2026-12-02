@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	gamesession "github.com/davidbarreiro/cli-games-collection/internal/engine/session"
 	"strings"
 	"testing"
 	"time"
@@ -208,6 +209,17 @@ func TestBuildHelpOverlayDescribesGlobalUndoPoolForRunMode(t *testing.T) {
 	}
 	if strings.Contains(joined, "per level") {
 		t.Fatalf("expected help overlay to avoid outdated per-level undo copy, got %q", joined)
+	}
+}
+
+func TestBuildHelpOverlayIsInSpanishWhenThatIsTheHelpLanguage(t *testing.T) {
+	gamesession.SetHelpLanguage(gamesession.Spanish)
+	defer gamesession.SetHelpLanguage(gamesession.English)
+	model := Module{}.buildHelpOverlay()
+
+	joined := strings.Join(sectionLines(model.Sections()), "\n")
+	if model.Title() != "AYUDA" || !strings.Contains(joined, "U: deshacer (4 por partida)") {
+		t.Fatalf("help = %q %q, want the Spanish help", model.Title(), joined)
 	}
 }
 

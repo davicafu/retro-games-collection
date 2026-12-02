@@ -51,9 +51,10 @@ func (r round) OverTitle() string { return "DISK LOST" }
 func (r round) Result() records.Entry { return records.Entry{Score: r.Score()} }
 
 var (
-	_ session.Ranked     = round{}
-	_ session.Helper     = round{}
-	_ session.OverTitler = round{}
+	_ session.Ranked        = round{}
+	_ session.Helper        = round{}
+	_ session.SpanishHelper = round{}
+	_ session.OverTitler    = round{}
 )
 
 func (r round) Summary() []overlay.Section {
@@ -111,6 +112,31 @@ func (r round) Help() []overlay.Section {
 			"can't turn straight back.",
 			"P/ESC: pause   ?/H: this help",
 			"Q: quit",
+		),
+	}
+}
+
+// SpanishHelp is Help in Spanish, line for line, within the same 38 characters.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Tú %c recorres el disco conquistado %c.", glyphPlayer, glyphClaimed),
+			fmt.Sprintf("Sal de él para trazar una línea %c;", glyphLine),
+			fmt.Sprintf("vuelve a %c y el lado sin escáner %c", glyphClaimed, glyphScanner),
+			"queda conquistado.",
+			fmt.Sprintf("Conquista el %d%% para pasar de nivel.", Goal),
+		),
+		overlay.Text(
+			fmt.Sprintf("Los escáneres %c rebotan en lo libre,", glyphScanner),
+			fmt.Sprintf("los rastreros %c van por el %c: tocarte", glyphCrawler, glyphClaimed),
+			fmt.Sprintf("a ti o a tu línea cuesta una vida (%d).", StartLives),
+		),
+		overlay.Text(
+			"Flechas/WASD/deslizar: mover",
+			"Fuera del disco sigues avanzando y",
+			"no puedes dar media vuelta.",
+			"P/ESC: pausa   ?/H: esta ayuda",
+			"Q: salir",
 		),
 	}
 }

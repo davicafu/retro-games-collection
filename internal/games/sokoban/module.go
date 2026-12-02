@@ -8,6 +8,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
+	gamesession "github.com/davidbarreiro/cli-games-collection/internal/engine/session"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/ui/highscore"
 	gameoverlay "github.com/davidbarreiro/cli-games-collection/internal/engine/ui/overlay"
 	"github.com/mattn/go-runewidth"
@@ -413,13 +414,16 @@ func (m Module) showFinalSummary(ctx context.Context, summary runSummary) error 
 
 // showHelpOverlay displays the help screen as overlay.
 func (m Module) showHelpOverlay(ctx context.Context, game *Game, levelIdx int, elapsed time.Duration, session *runSession) error {
-	m.Screen.Clear()
-	gameoverlay.Draw(m.Screen, m.buildHelpOverlay())
-	if err := m.Screen.Present(); err != nil {
+	show := func() error {
+		m.Screen.Clear()
+		gameoverlay.Draw(m.Screen, m.buildHelpOverlay())
+		return m.Screen.Present()
+	}
+	if err := show(); err != nil {
 		return err
 	}
 
-	// Wait for any key to dismiss
+	// The help key switches language; any other key or a tap dismisses.
 	for {
 		select {
 		case <-ctx.Done():
@@ -428,7 +432,14 @@ func (m Module) showHelpOverlay(ctx context.Context, game *Game, levelIdx int, e
 		}
 
 		frame := m.Provider.Poll()
-		if len(frame.Actions) > 0 {
+		if len(frame.Actions) == 1 && frame.Actions[0] == input.ActionHelp && len(frame.Taps) == 0 {
+			gamesession.SetHelpLanguage(1 - gamesession.HelpLanguage())
+			if err := show(); err != nil {
+				return err
+			}
+			continue
+		}
+		if len(frame.Actions) > 0 || len(frame.Taps) > 0 {
 			break
 		}
 		if err := sleepWithContext(ctx, 50*time.Millisecond); err != nil {
@@ -528,11 +539,17 @@ func (m Module) buildPauseOverlay(levelIdx int) gameoverlay.Model {
 	return gameoverlay.NewAction("PAUSED", nil, options)
 }
 
+// buildHelpOverlay is the help in the language helps open in.
 func (m Module) buildHelpOverlay() gameoverlay.Model {
-	return gameoverlay.NewInfo("HELP", []gameoverlay.Section{
+	if gamesession.HelpLanguage() == gamesession.Spanish {
+		return gamesession.HelpOverlay(gamesession.Spanish, []gameoverlay.Section{
+			gameoverlay.Text("Lleva cada caja a un objetivo (▗▖)"),
+			gameoverlay.Text("Flechas/WASD: mover", "U: deshacer (4 por partida)", "P/ESC: pausa", "?/H: esta ayuda", "Q: volver al menú"),
+		})
+	}
+	return gamesession.HelpOverlay(gamesession.English, []gameoverlay.Section{
 		gameoverlay.Text("Push every box onto a target (▗▖)"),
 		gameoverlay.Text("Arrows/WASD: move", "U: undo (4 per run)", "P/ESC: pause", "?/H: this help", "Q: quit to the menu"),
-		gameoverlay.Text("Press any key..."),
 	})
 }
 

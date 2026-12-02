@@ -10,8 +10,14 @@ import (
 )
 
 func TestHelpIsShownWholeOnAnEightyByTwentyFourScreen(t *testing.T) {
+	for _, help := range [][]overlay.Section{round{}.Help(), round{}.SpanishHelp()} {
+		showsWhole(t, help)
+	}
+}
+
+func showsWhole(t *testing.T, help []overlay.Section) {
+	t.Helper()
 	screen := render.NewBufferScreen(80, 24)
-	help := round{}.Help()
 	overlay.Draw(screen, overlay.NewInfo("HELP", help))
 	var snap strings.Builder
 	for _, row := range screen.Rows() {
@@ -29,7 +35,7 @@ func TestHelpIsShownWholeOnAnEightyByTwentyFourScreen(t *testing.T) {
 // The game is narrow enough to play upright on a phone, so its help fits
 // a phone's width too.
 func TestHelpLinesFitAPhoneUpright(t *testing.T) {
-	for _, s := range (round{}).Help() {
+	for _, s := range append(round{}.Help(), round{}.SpanishHelp()...) {
 		for _, line := range s.Lines {
 			if n := utf8.RuneCountInString(line); n > 38 {
 				t.Errorf("help line %q is %d characters, want at most 38", line, n)

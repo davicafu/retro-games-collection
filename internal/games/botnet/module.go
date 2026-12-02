@@ -91,6 +91,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal, the scanners and the cover, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -104,5 +105,20 @@ func (r round) Help() []overlay.Section {
 		),
 		overlay.Text("←→/AD: move   ↑/W/Space: fire"),
 		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Dispara: que ningún escáner aterrice",
+			fmt.Sprintf("%s 30   %s 20   %s 10 puntos", scannerSprites[KindHigh][0], scannerSprites[KindMid][0], scannerSprites[KindLow][0]),
+			fmt.Sprintf("Sus tiros %c en %s cuestan una vida %c", glyphShotLow, spriteServer, glyphLife),
+			fmt.Sprintf("Los proxies %c te cubren y se gastan", glyphProxyFull),
+			"Oleadas sin fin, más bajas y rápidas",
+		),
+		overlay.Text("←→/AD: mover   ↑/W/Espacio: disparar"),
+		overlay.Text("P/ESC: pausa  ?/H: ayuda  Q: salir"),
 	}
 }

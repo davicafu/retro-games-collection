@@ -124,3 +124,22 @@ func (r round) Help() []overlay.Section {
 		overlay.Text("Arrows/WASD: aim   Space: fire", "P/ESC: pause   ?/H: this help   Q: quit"),
 	}
 }
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Mantén en pie tus servidores %s: caen exploits %c de arriba", spriteServer, glyphHeadHigh),
+			"La partida acaba cuando caen todos los servidores",
+		),
+		overlay.Text(
+			fmt.Sprintf("Mueve la mira %c y dispara: el enlace %s más cercano", glyphCrosshair, spriteUplink),
+			fmt.Sprintf("envía un parche que estalla %c%c donde apuntaste", glyphBurstCore, glyphBurstRim),
+			"Destruye los exploits que toca, y estos también estallan",
+			fmt.Sprintf("%d parches por enlace y oleada; apunta delante del exploit", PatchesPerUplink),
+		),
+		overlay.Text("Flechas/WASD: apuntar   Espacio: disparar", "P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
+	}
+}

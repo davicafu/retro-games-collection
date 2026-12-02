@@ -87,9 +87,10 @@ func (r round) Summary() []overlay.Section {
 }
 
 var (
-	_ session.Ranked     = round{}
-	_ session.Helper     = round{}
-	_ session.OverTitler = round{}
+	_ session.Ranked        = round{}
+	_ session.Helper        = round{}
+	_ session.SpanishHelper = round{}
+	_ session.OverTitler    = round{}
 )
 
 // Help explains the goal and the pieces, drawn as they are on screen.
@@ -113,6 +114,31 @@ func (r round) Help() []overlay.Section {
 		overlay.Text(
 			"Arrows/WASD/tap: cursor",
 			"P/ESC: pause  ?/H: help  Q: quit",
+		),
+	}
+}
+
+// SpanishHelp is Help in Spanish, line for line.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Paquetes %s %s %s siguen la ruta %s", spriteProbe, spriteFast, spriteTough, spritePath),
+			fmt.Sprintf("de %s a tu servidor %s.", spriteEntry, spriteServer),
+			"Cada uno que entra cuesta un ♥;",
+			"con ♥0 el servidor cae.",
+		),
+		overlay.Text(
+			fmt.Sprintf("Construye en celdas libres con el %s:", spriteCursor),
+			fmt.Sprintf("1 %s filtro $%d: tiros rápidos", spriteFilter, Cost(Filter)),
+			fmt.Sprintf("2 %s escáner $%d: daña a los de cerca", spriteScanner, Cost(Scanner)),
+			fmt.Sprintf("3 %s limitador $%d: los ralentiza", spriteThrottle, Cost(Throttle)),
+			"X vende uno por la mitad de su coste.",
+			"Paquetes detenidos y oleadas dan $;",
+			"Espacio adelanta la oleada: da más.",
+		),
+		overlay.Text(
+			"Flechas/WASD/toque: cursor",
+			"P/ESC: pausa  ?/H: ayuda  Q: salir",
 		),
 	}
 }

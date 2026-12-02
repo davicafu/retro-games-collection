@@ -113,3 +113,20 @@ func (r round) Help() []overlay.Section {
 		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
 	}
 }
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Encaja los fragmentos que caen %s", spriteFragment),
+			"Llena una fila para liberarla; 1-4",
+			"a la vez: 100, 400, 900, 1600 × nivel",
+			"Acaba cuando uno nuevo no cabe",
+			fmt.Sprintf("G: guías %s muestran dónde cae", spriteShadow),
+		),
+		overlay.Text("←→/AD: mover  ↑/W: girar", "↓/S: bajar  Espacio: de golpe"),
+		overlay.Text("P/ESC: pausa  ?/H: ayuda  Q: salir"),
+	}
+}

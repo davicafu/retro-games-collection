@@ -84,6 +84,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal and the masts, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -97,5 +98,20 @@ func (r round) Help() []overlay.Section {
 		),
 		overlay.Text("↑/W/Space: thrust"),
 		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Vuela %c por los huecos entre mástiles %c", glyphDrone, glyphMast),
+			"1 punto por antena superada",
+			"Un mástil o el suelo acaban la partida",
+			"Acelera y los huecos se estrechan",
+			"Nada se mueve hasta el primer impulso",
+		),
+		overlay.Text("↑/W/Espacio: impulso"),
+		overlay.Text("P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
 	}
 }

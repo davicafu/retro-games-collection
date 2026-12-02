@@ -75,9 +75,10 @@ func (r round) Result() records.Entry {
 }
 
 var (
-	_ session.Ranked     = round{}
-	_ session.OverTitler = round{}
-	_ session.Helper     = round{}
+	_ session.Ranked        = round{}
+	_ session.OverTitler    = round{}
+	_ session.Helper        = round{}
+	_ session.SpanishHelper = round{}
 )
 
 func (r round) Summary() []overlay.Section {
@@ -134,6 +135,30 @@ func (r round) Help() []overlay.Section {
 			"Arrows/WASD: move   Space: scan",
 			"F: flag   M: Space and taps flag/scan",
 			"P/ESC: pause   ?/H: this help   Q: quit",
+		),
+	}
+}
+
+// SpanishHelp is Help in Spanish, line for line.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Escanea cada sector %c que esté limpio,", glyphUnscanned),
+			fmt.Sprintf("pero nunca uno corrupto %c", glyphCorrupted),
+			"Un número cuenta los sectores corruptos",
+			fmt.Sprintf("entre sus ocho vecinos; %c no tiene", glyphClean),
+			"El primer escaneo de cada disco es limpio",
+		),
+		overlay.Text(
+			fmt.Sprintf("Marca %c los sectores que sepas corruptos:", glyphFlag),
+			"un sector marcado no se puede escanear",
+			"Cada disco despejado es mayor o más denso;",
+			"despéjalo rápido para un bonus de tiempo",
+		),
+		overlay.Text(
+			"Flechas/WASD: mover   Espacio: escanear",
+			"F: marcar   M: Espacio/toque marca/escanea",
+			"P/ESC: pausa   ?/H: esta ayuda   Q: salir",
 		),
 	}
 }

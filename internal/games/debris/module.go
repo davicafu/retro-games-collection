@@ -109,3 +109,19 @@ func (r round) Help() []overlay.Section {
 		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
 	}
 }
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Dispara a los restos: grande %s 20, mediano %s 50, pequeño %s 100", shapes[Large][0], shapes[Medium][0], shapes[Small][0]),
+			"Los grandes se parten en dos medianos, los medianos en dos pequeños",
+			fmt.Sprintf("Un impacto cuesta una vida %c (tienes 3); vuelves con escudo 2 s", glyphLife),
+			"Oleadas sin fin, cada una más rápida; cruzar un borde lleva al opuesto",
+		),
+		overlay.Text("←→/AD: girar   ↑/W: acelerar   ↓/S: frenar   Espacio: disparar"),
+		overlay.Text("P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
+	}
+}

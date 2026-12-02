@@ -94,9 +94,10 @@ func (r round) Summary() []overlay.Section {
 }
 
 var (
-	_ session.Ranked     = round{}
-	_ session.Helper     = round{}
-	_ session.OverTitler = round{}
+	_ session.Ranked        = round{}
+	_ session.Helper        = round{}
+	_ session.SpanishHelper = round{}
+	_ session.OverTitler    = round{}
 )
 
 // Help explains the goal and the pieces, drawn as they are on screen.
@@ -118,6 +119,29 @@ func (r round) Help() []overlay.Section {
 			"2: two players, top on A/D and",
 			"bottom on ←→    1: back to the AI",
 			"P/ESC: pause  ?/H: help  Q: quit",
+		),
+	}
+}
+
+// SpanishHelp is Help in Spanish, line for line.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Devuelve el paquete; si pasa de un",
+			"enlace, anota el otro lado.",
+			fmt.Sprintf("El primero a %d gana el set. Los sets", PointsToWin),
+			"se endurecen; perder uno acaba todo.",
+		),
+		overlay.Text(
+			fmt.Sprintf("%s tú  %s rival  %c paquete", strings.Repeat(string(glyphBottom), PaddleWidth), strings.Repeat(string(glyphTop), PaddleWidth), glyphBall),
+			"Golpéalo descentrado para un ángulo",
+			"más plano; cada golpe lo acelera.",
+		),
+		overlay.Text(
+			"←→/AD: mover (mantén para deslizar)",
+			"2: dos jugadores, arriba con A/D y",
+			"abajo con ←→    1: volver a la IA",
+			"P/ESC: pausa  ?/H: ayuda  Q: salir",
 		),
 	}
 }

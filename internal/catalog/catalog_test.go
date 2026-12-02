@@ -11,6 +11,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/render"
+	"github.com/davidbarreiro/cli-games-collection/internal/engine/session"
 )
 
 func TestGamesListsTheCollectionInMenuOrder(t *testing.T) {
@@ -107,12 +108,12 @@ func TestOnlyTheShipPaddleAndCrosshairGamesGlideWhileAKeyIsHeld(t *testing.T) {
 }
 
 // widthScreen notes, at each frame, the columns drawn on so far and
-// whether a help screen was shown.
+// whether the help was shown in English and in Spanish.
 type widthScreen struct {
 	*render.BufferScreen
 	mu          sync.Mutex
 	left, right int
-	help        bool
+	help, ayuda bool
 }
 
 func (s *widthScreen) Present() error {
@@ -120,6 +121,7 @@ func (s *widthScreen) Present() error {
 	defer s.mu.Unlock()
 	for _, row := range s.Rows() {
 		s.help = s.help || strings.Contains(string(row), "HELP")
+		s.ayuda = s.ayuda || strings.Contains(string(row), "AYUDA")
 		for x, r := range row {
 			if r != ' ' && r != 0 {
 				s.left, s.right = min(s.left, x), max(s.right, x)
@@ -129,10 +131,11 @@ func (s *widthScreen) Present() error {
 	return nil
 }
 
-// drawnWidth plays g for a moment on a wide screen, opens its help and its
-// pause menu, and returns how many columns it drew on and whether the help
-// showed.
-func drawnWidth(g Game) (int, bool) {
+// drawnWidth plays g for a moment on a wide screen, opens its help, switches
+// it to Spanish, opens its pause menu, and returns how many columns it drew
+// on and whether the help showed in English and in Spanish.
+func drawnWidth(g Game) (int, bool, bool) {
+	defer session.SetHelpLanguage(session.English)
 	book, _ := records.Open("")
 	saves, _ := records.OpenSaves("")
 	l := Launch{Board: book.Board(g.Key())}
@@ -147,6 +150,8 @@ func drawnWidth(g Game) (int, bool) {
 	time.Sleep(150 * time.Millisecond)
 	keys.Type('?')
 	time.Sleep(150 * time.Millisecond)
+	keys.Type('?')
+	time.Sleep(150 * time.Millisecond)
 	keys.Send(input.ActionPause)
 	keys.Send(input.ActionPause)
 	time.Sleep(150 * time.Millisecond)
@@ -154,13 +159,13 @@ func drawnWidth(g Game) (int, bool) {
 	<-done
 	screen.mu.Lock()
 	defer screen.mu.Unlock()
-	return screen.right - screen.left + 1, screen.help
+	return screen.right - screen.left + 1, screen.help, screen.ayuda
 }
 
 func TestEachGameDrawsWithinTheWidthItDeclares(t *testing.T) {
 	for _, g := range Games() {
 		t.Run(g.Name, func(t *testing.T) {
-			if got, _ := drawnWidth(g); got > g.Width || got < g.Width-2 {
+			if got, _, _ := drawnWidth(g); got > g.Width || got < g.Width-2 {
 				t.Errorf("%s draws on %d columns, declares %d", g.Name, got, g.Width)
 			}
 		})
@@ -168,14 +173,18 @@ func TestEachGameDrawsWithinTheWidthItDeclares(t *testing.T) {
 }
 
 // Hack types ? and h as letters and has its own help command.
-func TestEveryGameButHackShowsItsHelp(t *testing.T) {
+func TestEveryGameButHackShowsItsHelpInEnglishAndSpanish(t *testing.T) {
 	for _, g := range Games() {
 		if g.Typing {
 			continue
 		}
 		t.Run(g.Name, func(t *testing.T) {
-			if _, help := drawnWidth(g); !help {
+			_, help, ayuda := drawnWidth(g)
+			if !help {
 				t.Errorf("%s shows no HELP on ?", g.Name)
+			}
+			if !ayuda {
+				t.Errorf("%s shows no AYUDA on a second ?", g.Name)
 			}
 		})
 	}

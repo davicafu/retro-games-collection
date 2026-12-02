@@ -103,3 +103,21 @@ func (r round) Help() []overlay.Section {
 		overlay.Text("Arrows/WASD: move   Space: drop a bomb", "P/ESC: pause   ?/H: this help   Q: quit"),
 	}
 }
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Mata a cada vigilante %s %s y luego ve a la salida %s", spriteDaemon[KindWanderer], spriteDaemon[KindChaser], spriteExit),
+			fmt.Sprintf("%s te persiguen cuando te ven en línea recta", spriteDaemon[KindChaser]),
+		),
+		overlay.Text(
+			fmt.Sprintf("Las bombas %s estallan en cruz a los 2.5 s: rompen", spriteBomb),
+			fmt.Sprintf("bloques %s (no %s), detonan otras y también te matan", spriteBlock, spritePillar),
+			fmt.Sprintf("%s una bomba más a la vez   %s explosiones más largas", spriteBombUp, spriteRangeUp),
+		),
+		overlay.Text("Flechas/WASD: mover   Espacio: soltar una bomba", "P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
+	}
+}

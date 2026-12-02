@@ -95,6 +95,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal and the pieces, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -115,6 +116,30 @@ func (r round) Help() []overlay.Section {
 			"←→/AD: aim, hold to sweep",
 			"Space/↑/W: fire   Tap: aim and fire",
 			"P/ESC: pause  ?/H: help  Q: quit",
+		),
+	}
+}
+
+// SpanishHelp is Help in Spanish, line for line.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Pasa de nivel sin dejar ni un paquete",
+			fmt.Sprintf("3+ de un color juntos explotan: %s %s", sprites[Red], sprites[Yellow]),
+			"Los paquetes sueltos caen y dan bonus",
+		),
+		overlay.Text(
+			fmt.Sprintf("Apunta el cañón %c%s%c con los puntos %c", glyphArmLeft, sprites[Green], glyphArmRight, glyphGuide),
+			"y dispara; rebotan en los laterales",
+			fmt.Sprintf("next %s es el paquete que sigue", sprites[Blue]),
+			fmt.Sprintf("El techo %c baja cada pocos disparos", glyphCeiling),
+			fmt.Sprintf("Un paquete en la línea %c%c%c: fin", glyphLine, glyphLine, glyphLine),
+		),
+		overlay.Text(
+			"←→/AD: apuntar, mantén para barrer",
+			"Espacio/↑/W: disparar",
+			"Toca: apuntar y disparar",
+			"P/ESC: pausa  ?/H: ayuda  Q: salir",
 		),
 	}
 }

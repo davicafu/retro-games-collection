@@ -94,6 +94,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal, the firewalls and the tokens, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -106,5 +107,19 @@ func (r round) Help() []overlay.Section {
 		),
 		overlay.Text("↑↓/WS: switch link"),
 		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Cambia de enlace para esquivar firewalls %c", glyphFirewall),
+			fmt.Sprintf("1 punto por celda, fichas %c 50 más", glyphToken),
+			fmt.Sprintf("Un firewall descarta el paquete %c: fin", glyphPacket),
+			"Acelera a medida que avanzas",
+		),
+		overlay.Text("↑↓/WS: cambiar de enlace"),
+		overlay.Text("P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
 	}
 }

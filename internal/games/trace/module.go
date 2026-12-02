@@ -91,9 +91,10 @@ func (r round) Summary() []overlay.Section {
 }
 
 var (
-	_ session.Ranked     = round{}
-	_ session.Helper     = round{}
-	_ session.OverTitler = round{}
+	_ session.Ranked        = round{}
+	_ session.Helper        = round{}
+	_ session.SpanishHelper = round{}
+	_ session.OverTitler    = round{}
 )
 
 // Help explains the goal and the pieces, drawn as they are on screen.
@@ -115,6 +116,29 @@ func (r round) Help() []overlay.Section {
 			"2: two players, P1 arrows, P2 WASD",
 			fmt.Sprintf("   first to %d rounds; 1: back", WinsToMatch),
 			"P/ESC: pause  ?/H: help  Q: quit",
+		),
+	}
+}
+
+// SpanishHelp is Help in Spanish, line for line.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Tú %c dejas un rastro sólido %c%c%c", glyphHead[Right], '━', '━', '┛'),
+			"detrás, y los rivales también.",
+			"Si tocas un rastro o la pared, chocas.",
+		),
+		overlay.Text(
+			"Rivales (rojo) buscan espacio libre",
+			"e intentan cerrarte el paso. Sobrevive",
+			"a todos y pasas de ronda: vienen más.",
+			fmt.Sprintf("%d vidas; un choque se ve como %c", Lives, glyphCrash),
+		),
+		overlay.Text(
+			"Flechas/WASD: girar",
+			"2: dos jugadores, P1 flechas, P2 WASD",
+			fmt.Sprintf("   el primero a %d rondas; 1: volver", WinsToMatch),
+			"P/ESC: pausa  ?/H: ayuda  Q: salir",
 		),
 	}
 }

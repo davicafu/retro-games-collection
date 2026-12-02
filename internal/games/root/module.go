@@ -114,6 +114,31 @@ func (r round) Help() []overlay.Section {
 	}
 }
 
+// SpanishHelp is Help in Spanish, line for line.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Baja las escaleras >, nivel a nivel;",
+			fmt.Sprintf("las del nivel %d llegan a root.", RootDepth),
+			"Solo ves lo que tienes a la vista;",
+			"lo que viste queda dibujado en azul.",
+		),
+		overlay.Text(
+			"@ tú   + kit de parche: E cura 8 HP",
+			"w gusano  d demonio  k rootkit: te",
+			"persiguen en cuanto te ven.",
+			"Choca con uno para pegarle. Cada paso",
+			"es un turno: luego mueven o pegan.",
+		),
+		overlay.Text(
+			"Flechas/WASD/deslizar: mover o atacar",
+			"Toca una celda contigua: ve allí",
+			". o espacio: esperar   E: usar un kit",
+			"P/ESC: pausa  ?/H: ayuda  Q: salir",
+		),
+	}
+}
+
 // Module wires Root into the runtime with injected clock, screen, input
 // and RNG.
 type Module struct {
@@ -140,7 +165,8 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var (
-	_ session.Ranked     = round{}
-	_ session.Helper     = round{}
-	_ session.OverTitler = round{}
+	_ session.Ranked        = round{}
+	_ session.Helper        = round{}
+	_ session.SpanishHelper = round{}
+	_ session.OverTitler    = round{}
 )

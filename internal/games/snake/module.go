@@ -92,6 +92,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal and the snake, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -103,5 +104,18 @@ func (r round) Help() []overlay.Section {
 		),
 		overlay.Text("Arrows/WASD: turn"),
 		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Come la comida %c: %c crece en uno", glyphFood, glyphBody),
+			"+1 punto por cada pieza comida",
+			"Chocar con un muro o contigo acaba",
+		),
+		overlay.Text("Flechas/WASD: girar"),
+		overlay.Text("P/ESC: pausa  ?/H: ayuda  Q: salir"),
 	}
 }

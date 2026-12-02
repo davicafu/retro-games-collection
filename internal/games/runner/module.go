@@ -87,6 +87,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal and the obstacles, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -99,5 +100,19 @@ func (r round) Help() []overlay.Section {
 		),
 		overlay.Text("↑/W/Space: jump   ↓/S: duck"),
 		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Corre todo lo que puedas: 1 punto por celda",
+			fmt.Sprintf("Salta sobre %c, agáchate bajo %c; tocarlos acaba", glyphGround, glyphFlying),
+			"Salta otra vez en el aire para subir más",
+			"La carrera se acelera según avanzas",
+		),
+		overlay.Text("↑/W/Espacio: saltar   ↓/S: agacharse"),
+		overlay.Text("P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
 	}
 }

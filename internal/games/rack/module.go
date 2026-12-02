@@ -105,3 +105,19 @@ func (r round) Help() []overlay.Section {
 		overlay.Text("P/ESC: pause   ?/H: this help   Q: quit"),
 	}
 }
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Recoge cada disco %s (100) y luego ve a la puerta abierta %s (500)", spriteDisk, spriteDoorOpen),
+			fmt.Sprintf("Cables %s y bots %s te quitan una vida %c y reinician el nivel", spriteCable, spriteBot, glyphLife),
+			fmt.Sprintf("Saltar un cable da 50; una caja de herramientas %s da 3 llaves %s", spriteToolbox, spriteWrench),
+			"Lanza una por tu fila: un bot vale 300, un cable 100",
+		),
+		overlay.Text(fmt.Sprintf("Flechas/WASD: andar y trepar %s   Espacio: saltar   F: lanzar", spriteLadder)),
+		overlay.Text("P/ESC: pausa   ?/H: esta ayuda   Q: salir"),
+	}
+}

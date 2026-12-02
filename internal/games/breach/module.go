@@ -102,6 +102,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal, the blocks and the drops, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -121,6 +122,27 @@ func (r round) Help() []overlay.Section {
 		),
 		overlay.Text("←→/AD: move   ↑/W/Space: launch"),
 		overlay.Text("P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Rompe cada bloque de los 10 niveles",
+			fmt.Sprintf("Devuelve el virus arriba con tu %s", strings.Repeat(string(glyphInjector), 3)),
+			fmt.Sprintf("Fallarlo cuesta una vida %c (máx. 2)", glyphLife),
+		),
+		overlay.Text(
+			fmt.Sprintf("Bloques %s %s %s: 3, 2, 1 golpes", block(glyphHP3), block(glyphHP2), block(glyphHP1)),
+			fmt.Sprintf("%s no se rompe; 10 puntos por golpe", block(glyphSolid)),
+		),
+		overlay.Text(
+			fmt.Sprintf("Recoge: %c ensancha, %c da una vida,", glyphWide, glyphLife),
+			fmt.Sprintf("%c pega el virus: apunta y relanza", glyphCatch),
+		),
+		overlay.Text("←→/AD: mover   ↑/W/Espacio: lanzar"),
+		overlay.Text("P/ESC: pausa  ?/H: ayuda  Q: salir"),
 	}
 }
 

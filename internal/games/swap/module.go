@@ -101,27 +101,57 @@ func (m Module) Run(ctx context.Context) error {
 
 var _ session.Helper = round{}
 
-// Help explains the goal and the pieces, drawn as they are on screen.
+// Help explains the goal, then the swap step by step: players found the
+// select-then-arrow swap unclear.
 func (r round) Help() []overlay.Section {
 	return []overlay.Section{
 		overlay.Text(
-			"Line up 3 or more alike: "+strings.Join(glyphToken[:], " "),
-			"They clear, the tokens above fall",
-			"and new ones drop in from the top",
-			"Lines the fall makes clear as a combo",
-			"that scores double, triple and on",
+			"Goal: line up 3 or more equal tokens",
+			"in a row or a column: "+strings.Join(glyphToken[:], " "),
+			"The line clears and scores points",
 		),
 		overlay.Text(
-			"Space selects the token in [ ] and an",
-			"arrow swaps it with that neighbour,",
-			"or tap a token, then a neighbour",
-			"A swap stands only if it makes a line",
+			"To swap two tokens side by side:",
+			"1. Move the [ ] onto one of them",
+			"2. Press Space: it turns ► ◄",
+			"3. Press the arrow towards the other",
+			"On a phone: tap one, then the other",
+			"No line made? The tokens stay put",
 		),
 		overlay.Text(
-			"Every cleared token adds time; the",
-			"game ends when the clock runs out",
-			"No swap left: the board is reshuffled",
+			"Tokens above fall into the gap; lines",
+			"they make score double, triple...",
+			"Cleared tokens add time; the game",
+			"ends when the clock runs out",
 		),
-		overlay.Text("Arrows/WASD: move   Space: select", "P/ESC: pause  ?/H: help  Q: quit"),
+		overlay.Text("Arrows/WASD: move   Space: pick", "P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
+
+var _ session.SpanishHelper = round{}
+
+// SpanishHelp is Help in Spanish.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			"Objetivo: junta 3 o más fichas iguales",
+			"en fila o columna: "+strings.Join(glyphToken[:], " "),
+			"La línea desaparece y suma puntos",
+		),
+		overlay.Text(
+			"Para cambiar dos fichas vecinas:",
+			"1. Lleva el [ ] a una de ellas",
+			"2. Pulsa Espacio: se vuelve ► ◄",
+			"3. Pulsa la flecha hacia la otra",
+			"En el móvil: toca una y luego la otra",
+			"¿No forma línea? Vuelven a su sitio",
+		),
+		overlay.Text(
+			"Las de arriba caen al hueco; si forman",
+			"líneas, puntúan doble, triple...",
+			"Cada ficha eliminada suma tiempo; la",
+			"partida acaba cuando se agota el reloj",
+		),
+		overlay.Text("Flechas/WASD: mover  Espacio: elegir", "P/ESC: pausa  ?/H: ayuda  Q: salir"),
 	}
 }

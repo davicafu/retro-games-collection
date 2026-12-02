@@ -104,6 +104,7 @@ func (m Module) Run(ctx context.Context) error {
 }
 
 var _ session.Helper = round{}
+var _ session.SpanishHelper = round{}
 
 // Help explains the goal and the pieces, drawn as they are on screen.
 func (r round) Help() []overlay.Section {
@@ -125,6 +126,29 @@ func (r round) Help() []overlay.Section {
 			fmt.Sprintf("Laying over a cable costs %d", PointsReplace),
 		),
 		overlay.Text("Arrows/WASD: move  Space: lay", "F: flow now, fast", "P/ESC: pause  ?/H: help  Q: quit"),
+	}
+}
+
+// SpanishHelp is Help in Spanish, line for line.
+func (r round) SpanishHelp() []overlay.Section {
+	return []overlay.Section{
+		overlay.Text(
+			fmt.Sprintf("Tiende cables desde la fuente %s", strings.TrimSpace(spriteSource[East])),
+			"para el flujo de datos: sale",
+			"cuando Flow baja hasta 0s",
+		),
+		overlay.Text(
+			fmt.Sprintf("Cruza Route 0/%d cables para pasar;", RequiredPieces(1)),
+			fmt.Sprintf("el nivel acaba donde se fuga %c", glyphLeak),
+			"Una fuga antes de Route acaba todo",
+		),
+		overlay.Text(
+			fmt.Sprintf("Next %c es el cable que tiendes:", glyphNext),
+			"Cables: "+trimmed(Horizontal, Vertical, NorthEast, NorthWest, SouthEast, SouthWest),
+			fmt.Sprintf("Por un cruce %s dos veces: +%d", spritePiece[Cross], PointsCross),
+			fmt.Sprintf("Tender sobre un cable cuesta %d", PointsReplace),
+		),
+		overlay.Text("Flechas/WASD: mover", "Espacio: tender", "F: flujo ya, rápido", "P/ESC: pausa  ?/H: ayuda  Q: salir"),
 	}
 }
 
