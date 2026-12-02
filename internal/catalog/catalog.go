@@ -24,6 +24,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/merge"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/packet"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/patch"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/ping"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/rack"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/route"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/runner"
@@ -104,6 +105,7 @@ func Games() []Game {
 		{Name: "Scan", Like: "Minesweeper", Description: "Scan the disk, flag bad sectors", Controls: "[arrows/WASD] move  [space] scan  [f] flag  [m] mode", Buttons: []Button{{"Flag", "m"}, help}, Width: 47, Start: runScanGame},
 		{Name: "Swap", Like: "Bejeweled", Description: "Swap tokens, line up three of a kind", Controls: "[arrows/WASD] move/swap  [space] select", Buttons: []Button{help}, Width: 42, Start: runSwapGame},
 		{Name: "Route", Like: "Pipe Mania", Description: "Lay the cables before the data flows", Controls: "[arrows/WASD] move  [space] lay  [f] flow now", Buttons: []Button{fire("Lay"), {"Flow", "f"}, help}, Width: 38, Start: runRouteGame},
+		{Name: "Ping", Like: "Pong", Description: "Bounce the packet past the rival", Controls: "[←→/AD] move  [1/2] players", Glides: sides, Buttons: []Button{help}, Width: 40, Start: runPingGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Width: 74, Start: runHackGame},
 	}
 }
@@ -282,5 +284,14 @@ func runRouteGame(ctx context.Context, provider input.Provider, screen render.Sc
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := route.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runPingGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(ping.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := ping.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }
