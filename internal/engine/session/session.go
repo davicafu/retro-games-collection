@@ -5,6 +5,7 @@ package session
 
 import (
 	"context"
+	"sync/atomic"
 
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/input"
 	"github.com/davidbarreiro/cli-games-collection/internal/engine/records"
@@ -43,6 +44,39 @@ type OverTitler interface {
 // any key is pressed. Rounds without it get those keys as usual.
 type Helper interface {
 	Help() []overlay.Section
+}
+
+// SpanishHelper is optionally implemented by a Helper that also explains its
+// game in Spanish: with the help open, the help key switches language.
+type SpanishHelper interface {
+	SpanishHelp() []overlay.Section
+}
+
+// Language is the language a help is shown in.
+type Language int32
+
+const (
+	English Language = iota
+	Spanish
+)
+
+// helpLanguage is shared by every game, so the language chosen in one help
+// is the one the next help opens in.
+var helpLanguage atomic.Int32
+
+// HelpLanguage is the language helps open in.
+func HelpLanguage() Language { return Language(helpLanguage.Load()) }
+
+// SetHelpLanguage sets the language helps open in.
+func SetHelpLanguage(l Language) { helpLanguage.Store(int32(l)) }
+
+// HelpOverlay is the help overlay for sections in language l, with the line
+// that says how to switch language and close it.
+func HelpOverlay(l Language, sections []overlay.Section) overlay.Model {
+	if l == Spanish {
+		return overlay.NewInfo("AYUDA", append(sections, overlay.Text("?: English   otra tecla: cerrar")))
+	}
+	return overlay.NewInfo("HELP", append(sections, overlay.Text("?: Español   other key: close")))
 }
 
 // Ranked is optionally implemented by a Round whose result goes on its
@@ -181,6 +215,11 @@ func (s *Session) table() []overlay.Section {
 
 func (s *Session) updateOverlay(frame input.FrameInput) {
 	if s.help {
+		if _, bilingual := s.round.(SpanishHelper); bilingual && helpKeyOnly(frame) {
+			SetHelpLanguage(1 - HelpLanguage())
+			s.openHelp(s.round.(Helper))
+			return
+		}
 		if len(frame.Actions) > 0 || len(frame.Text) > 0 || len(frame.Taps) > 0 {
 			s.closeOverlay()
 		}
@@ -250,8 +289,19 @@ func (s *Session) openGameOver() {
 
 func (s *Session) openHelp(h Helper) {
 	m := overlay.NewInfo("HELP", append(h.Help(), overlay.Text("Press any key...")))
+	if es, ok := h.(SpanishHelper); ok {
+		m = HelpOverlay(English, h.Help())
+		if HelpLanguage() == Spanish {
+			m = HelpOverlay(Spanish, es.SpanishHelp())
+		}
+	}
 	s.overlay = &m
 	s.help = true
+}
+
+// helpKeyOnly reports a frame whose only input is the help key.
+func helpKeyOnly(frame input.FrameInput) bool {
+	return len(frame.Actions) == 1 && frame.Actions[0] == input.ActionHelp && len(frame.Taps) == 0
 }
 
 func (s *Session) closeOverlay() {

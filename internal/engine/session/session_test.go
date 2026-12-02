@@ -338,6 +338,48 @@ func TestHelpKeyGoesToARoundWithoutHelp(t *testing.T) {
 	}
 }
 
+// bilingualRound explains its game in English and Spanish.
+type bilingualRound struct{ helpRound }
+
+func (r *bilingualRound) SpanishHelp() []overlay.Section {
+	return []overlay.Section{overlay.Text("Llega a la salida")}
+}
+
+func TestTheHelpKeySwitchesTheHelpBetweenEnglishAndSpanish(t *testing.T) {
+	defer SetHelpLanguage(English)
+	r := &bilingualRound{}
+	s := New(func() Round { return r })
+	update(t, s, press(input.ActionHelp), press(input.ActionHelp))
+	o, ok := s.Overlay()
+	if !ok || o.Title() != "AYUDA" || o.Sections()[0].Lines[0] != "Llega a la salida" {
+		t.Fatalf("overlay = %+v (open %v), want the Spanish help", o, ok)
+	}
+	update(t, s, press(input.ActionHelp))
+	if o, ok := s.Overlay(); !ok || o.Title() != "HELP" {
+		t.Fatalf("overlay = %+v (open %v), want the English help back", o, ok)
+	}
+	update(t, s, press(input.ActionHelp), press(input.ActionLeft))
+	if _, open := s.Overlay(); open || r.updates != 0 {
+		t.Fatalf("open %v, updates %d: any other key must close the help unplayed", open, r.updates)
+	}
+	if HelpLanguage() != Spanish {
+		t.Fatal("the language last chosen must stay")
+	}
+	other := New(func() Round { return &bilingualRound{} })
+	update(t, other, press(input.ActionHelp))
+	if o, _ := other.Overlay(); o.Title() != "AYUDA" {
+		t.Fatalf("another game's help opened as %q, want it in the language last chosen", o.Title())
+	}
+}
+
+func TestTheHelpKeyClosesAHelpWithoutSpanish(t *testing.T) {
+	s := New(func() Round { return &helpRound{} })
+	update(t, s, press(input.ActionHelp), press(input.ActionHelp))
+	if _, open := s.Overlay(); open {
+		t.Fatal("with no Spanish help the help key closes the help")
+	}
+}
+
 func TestATapClosesTheHelp(t *testing.T) {
 	s := New(func() Round { return &helpRound{} })
 	update(t, s, press(input.ActionHelp), input.FrameInput{Taps: []input.Point{{X: 1, Y: 1}}})
