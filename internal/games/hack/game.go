@@ -141,6 +141,10 @@ func NewGame(cfg Config) *Game {
 			return newICE(cfg.Rand, d)
 		case BreachSync:
 			return newSync(cfg.Rand, d)
+		case BreachSweep:
+			return newSweep(cfg.Rand, d)
+		case BreachRoute:
+			return newRoute(cfg.Rand, d)
 		}
 		return newGates(cfg.Rand, d)
 	}
@@ -350,7 +354,7 @@ func (g *Game) status(id string) string {
 	return "[" + breachNames[n.Breach] + "]"
 }
 
-var breachNames = map[BreachKind]string{NoBreach: "abierto", BreachICE: "ICE", BreachSync: "SYNC", BreachGates: "GATES"}
+var breachNames = map[BreachKind]string{NoBreach: "abierto", BreachICE: "ICE", BreachSync: "SYNC", BreachGates: "GATES", BreachSweep: "SWEEP", BreachRoute: "ROUTE"}
 
 func (g *Game) file(name string) (File, bool) {
 	for _, f := range g.nodes[g.node].Files {

@@ -1,6 +1,7 @@
 package hack
 
 import (
+	"math/rand"
 	"strings"
 	"testing"
 
@@ -121,6 +122,28 @@ func TestDrawTheSyncAndGatesBreaches(t *testing.T) {
 	}
 }
 
+func TestDrawTheSweepAndRouteBreaches(t *testing.T) {
+	g := newTestGame(Won)
+	g.newBreach = func(BreachKind) Breach { return newSweep(rand.New(rand.NewSource(1)), easy) }
+	run(g, "connect mail")
+	g.Step(Input{Act: true})
+	rows, _, _ := drawn(g)
+	board := strings.Join(rows, "\n")
+	if !strings.Contains(board, "BRECHA: SWEEP") || !strings.Contains(board, "[·]") || !strings.Contains(board, "▒") {
+		t.Fatalf("the sweep breach must show the cursor on the opened patch and the closed cells:\n%s", board)
+	}
+	g = newTestGame(Won)
+	g.newBreach = func(BreachKind) Breach { return newRoute(rand.New(rand.NewSource(1)), easy) }
+	run(g, "connect mail")
+	rows, _, _ = drawn(g)
+	board = strings.Join(rows, "\n")
+	for _, want := range []string{"BRECHA: ROUTE", "══►", spritePort, "cable ", "luego", "dato: sale en 10s"} {
+		if !strings.Contains(board, want) {
+			t.Fatalf("the route breach must show %q:\n%s", want, board)
+		}
+	}
+}
+
 func TestEveryViewFitsThePlayfield(t *testing.T) {
 	g := newTestGame(Won)
 	type box struct {
@@ -150,7 +173,7 @@ func TestEveryViewFitsThePlayfield(t *testing.T) {
 		}
 	}
 	for lvl, d := range difficulties {
-		for _, b := range []Breach{newICE(&scriptedRand{}, d), newSync(&scriptedRand{}, d), newGates(&scriptedRand{}, d)} {
+		for _, b := range []Breach{newICE(&scriptedRand{}, d), newSync(&scriptedRand{}, d), newGates(&scriptedRand{}, d), newSweep(&scriptedRand{}, d), newRoute(&scriptedRand{}, d)} {
 			g.mode, g.breach = ModeBreach, b
 			rows, _, _ := drawn(g)
 			if !strings.HasSuffix(strings.TrimRight(rows[0], " "), "s") || strings.Count(rows[0], "   ") < 2 {

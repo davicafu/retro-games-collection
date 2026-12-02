@@ -3,6 +3,7 @@ package hack
 import (
 	"fmt"
 	"math/rand"
+	"slices"
 	"strings"
 	"testing"
 
@@ -235,6 +236,14 @@ func playBreach(b Breach, tick int) Input {
 		if tick%TypeTicks == 0 {
 			return gatesMove(b)
 		}
+	case *sweep:
+		if tick%MoveTicks == 0 {
+			return sweepMove(b)
+		}
+	case *route:
+		if tick%MoveTicks == 0 {
+			return routeMove(b)
+		}
 	}
 	return Input{}
 }
@@ -286,4 +295,107 @@ func gatesMove(b *gates) Input {
 		return Input{Move: down}
 	}
 	return Input{}
+}
+
+// toward steps the cursor at from toward to, or acts once there.
+func toward(from, to grid.Point) Input {
+	switch {
+	case to.X < from.X:
+		return Input{Move: left}
+	case to.X > from.X:
+		return Input{Move: right}
+	case to.Y < from.Y:
+		return Input{Move: up}
+	case to.Y > from.Y:
+		return Input{Move: down}
+	}
+	return Input{Act: true}
+}
+
+// nearest is the cell closest to p that ok takes, scanning row by row.
+func nearest(p grid.Point, w, h int, ok func(grid.Point) bool) grid.Point {
+	best, bestD := p, -1
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			if c := (grid.Point{X: x, Y: y}); ok(c) && (bestD < 0 || manhattan(p, c) < bestD) {
+				best, bestD = c, manhattan(p, c)
+			}
+		}
+	}
+	return best
+}
+
+// sweepMove plays as a person would, from what shows: a closed cell is a
+// trap when a number needs every closed cell around it, and safe when a
+// number already has its traps. With no safe cell it guesses the nearest
+// closed cell not known to be a trap.
+func sweepMove(b *sweep) Input {
+	if b.trap == nil {
+		return Input{Act: true}
+	}
+	closedAround := func(p grid.Point) (cells []grid.Point) {
+		around(p, func(c grid.Point) {
+			if !b.Open(c) {
+				cells = append(cells, c)
+			}
+		})
+		return cells
+	}
+	traps, safe := map[grid.Point]bool{}, map[grid.Point]bool{}
+	for changed := true; changed; {
+		changed = false
+		for y := 0; y < SweepHeight; y++ {
+			for x := 0; x < SweepWidth; x++ {
+				p := grid.Point{X: x, Y: y}
+				if !b.Open(p) {
+					continue
+				}
+				closed, known := closedAround(p), 0
+				for _, c := range closed {
+					if traps[c] {
+						known++
+					}
+				}
+				for _, c := range closed {
+					switch {
+					case len(closed) == b.Count(p) && !traps[c]:
+						traps[c], changed = true, true
+					case known == b.Count(p) && !traps[c] && !safe[c]:
+						safe[c], changed = true, true
+					}
+				}
+			}
+		}
+	}
+	return toward(b.Cursor(), nearest(b.Cursor(), SweepWidth, SweepHeight, func(p grid.Point) bool {
+		return !b.Open(p) && (safe[p] || len(safe) == 0 && !traps[p])
+	}))
+}
+
+// wayCables are the cables the route's dealt way needs, cell by cell.
+func wayCables(b *route) []Cable {
+	need := make([]Cable, len(b.way))
+	in := west
+	for i, p := range b.way {
+		out := east
+		if i+1 < len(b.way) {
+			out = b.way[i+1].Add(grid.Point{X: -p.X, Y: -p.Y})
+		}
+		need[i], in = cableFor(in, out), grid.Point{X: -out.X, Y: -out.Y}
+	}
+	return need
+}
+
+// routeMove lays each cable on the dealt way where it fits next, and the
+// rest on the nearest dry cell off the way.
+func routeMove(b *route) Input {
+	need := wayCables(b)
+	k := 0
+	for k < len(need) && b.At(b.way[k]) == need[k] {
+		k++
+	}
+	if k < len(need) && b.Next()[0] == need[k] {
+		return toward(b.Cursor(), b.way[k])
+	}
+	return toward(b.Cursor(), nearest(b.Cursor(), RouteWidth, RouteHeight, func(p grid.Point) bool { return !slices.Contains(b.way, p) }))
 }

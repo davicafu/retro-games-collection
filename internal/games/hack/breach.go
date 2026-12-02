@@ -33,6 +33,11 @@ type Difficulty struct {
 	SyncWindow, SyncHits, SyncTicks, SyncTimeTicks int
 	// Gates: input switches and time limit.
 	Switches, GatesTicks int
+	// Sweep: traps and time limit.
+	SweepTraps, SweepTicks int
+	// Route: ticks before the data leaves, ticks it takes per cell, and
+	// stray cables dealt among the way's.
+	RouteDelay, RouteFlow, RouteDecoys int
 	// BreachTrace is the trace a lost breach adds; WatchTicks how often a
 	// watched machine adds 1% while the IDS is not yours.
 	BreachTrace, WatchTicks int
@@ -40,11 +45,11 @@ type Difficulty struct {
 
 // difficulties are the levels' in order: each one harder in every breach.
 var difficulties = [...]Difficulty{
-	{ICEWalls: 16, Sentries: 3, SentryTicks: 15, ICETicks: 1200, SyncWindow: 5, SyncHits: 3, SyncTicks: 3, SyncTimeTicks: 1200, Switches: 5, GatesTicks: 1800, BreachTrace: 20, WatchTicks: 60},
-	{ICEWalls: 20, Sentries: 4, SentryTicks: 12, ICETicks: 1200, SyncWindow: 4, SyncHits: 4, SyncTicks: 2, SyncTimeTicks: 1200, Switches: 6, GatesTicks: 1500, BreachTrace: 20, WatchTicks: 60},
-	{ICEWalls: 22, Sentries: 5, SentryTicks: 11, ICETicks: 1080, SyncWindow: 3, SyncHits: 5, SyncTicks: 2, SyncTimeTicks: 1200, Switches: 7, GatesTicks: 1500, BreachTrace: 20, WatchTicks: 60},
-	{ICEWalls: 26, Sentries: 6, SentryTicks: 9, ICETicks: 960, SyncWindow: 2, SyncHits: 5, SyncTicks: 2, SyncTimeTicks: 1080, Switches: 8, GatesTicks: 1500, BreachTrace: 50, WatchTicks: 40},
-	{ICEWalls: 26, Sentries: 7, SentryTicks: 8, ICETicks: 900, SyncWindow: 2, SyncHits: 6, SyncTicks: 2, SyncTimeTicks: 1020, Switches: 9, GatesTicks: 1440, BreachTrace: 50, WatchTicks: 30},
+	{ICEWalls: 16, Sentries: 3, SentryTicks: 15, ICETicks: 1200, SyncWindow: 5, SyncHits: 3, SyncTicks: 3, SyncTimeTicks: 1200, Switches: 5, GatesTicks: 1800, SweepTraps: 8, SweepTicks: 1800, RouteDelay: 600, RouteFlow: 60, RouteDecoys: 2, BreachTrace: 20, WatchTicks: 60},
+	{ICEWalls: 20, Sentries: 4, SentryTicks: 12, ICETicks: 1200, SyncWindow: 4, SyncHits: 4, SyncTicks: 2, SyncTimeTicks: 1200, Switches: 6, GatesTicks: 1500, SweepTraps: 9, SweepTicks: 1740, RouteDelay: 540, RouteFlow: 54, RouteDecoys: 3, BreachTrace: 20, WatchTicks: 60},
+	{ICEWalls: 22, Sentries: 5, SentryTicks: 11, ICETicks: 1080, SyncWindow: 3, SyncHits: 5, SyncTicks: 2, SyncTimeTicks: 1200, Switches: 7, GatesTicks: 1500, SweepTraps: 10, SweepTicks: 1680, RouteDelay: 480, RouteFlow: 48, RouteDecoys: 4, BreachTrace: 20, WatchTicks: 60},
+	{ICEWalls: 26, Sentries: 6, SentryTicks: 9, ICETicks: 960, SyncWindow: 2, SyncHits: 5, SyncTicks: 2, SyncTimeTicks: 1080, Switches: 8, GatesTicks: 1500, SweepTraps: 11, SweepTicks: 1620, RouteDelay: 420, RouteFlow: 42, RouteDecoys: 5, BreachTrace: 50, WatchTicks: 40},
+	{ICEWalls: 26, Sentries: 7, SentryTicks: 8, ICETicks: 900, SyncWindow: 2, SyncHits: 6, SyncTicks: 2, SyncTimeTicks: 1020, Switches: 9, GatesTicks: 1440, SweepTraps: 12, SweepTicks: 1560, RouteDelay: 360, RouteFlow: 36, RouteDecoys: 6, BreachTrace: 50, WatchTicks: 30},
 }
 
 // timer counts a breach's time down and holds its outcome.

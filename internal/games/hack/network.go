@@ -10,6 +10,8 @@ const (
 	BreachICE
 	BreachSync
 	BreachGates
+	BreachSweep
+	BreachRoute
 )
 
 // File is a file on a node. An encrypted file shows its Body only after
@@ -275,7 +277,7 @@ var levels = [...]Level{
 			},
 			{
 				ID: "datos", Title: "almacén de datos", Pos: grid.Point{X: 54, Y: 13},
-				Links: []string{"lab"}, Breach: BreachICE,
+				Links: []string{"lab"}, Breach: BreachSweep,
 				Files: []File{
 					{Name: "hx12_real.enc", Encrypted: true, Key: "21xh", Final: true, Body: []string{
 						"HX-12 // RESULTADOS SIN AJUSTAR",
@@ -382,7 +384,7 @@ var levels = [...]Level{
 			},
 			{
 				ID: "fw", Title: "firewall interno", Pos: grid.Point{X: 44, Y: 8},
-				Links: []string{"nas", "core"}, Breach: BreachICE,
+				Links: []string{"nas", "core"}, Breach: BreachRoute,
 				Files: []File{
 					{Name: "nucleo.key.enc", Encrypted: true, Key: "orion42", Body: []string{
 						"CLAVE DE ADMIN DEL NÚCLEO: KESTREL-ROOT-9",
@@ -487,7 +489,7 @@ var levels = [...]Level{
 			},
 			{
 				ID: "flota", Title: "gestión de flota", Pos: grid.Point{X: 44, Y: 13},
-				Links: []string{"aduanas", "ids"}, Breach: BreachICE, Watched: true, Requires: "aduanas",
+				Links: []string{"aduanas", "ids"}, Breach: BreachSweep, Watched: true, Requires: "aduanas",
 				Files: []File{
 					{Name: "manifiesto_real.enc", Encrypted: true, Key: "4471", Final: true, Body: []string{
 						"ALBATROS // MANIFIESTO REAL",
@@ -563,7 +565,7 @@ var levels = [...]Level{
 			},
 			{
 				ID: "auditoria", Title: "auditoría interna", Pos: grid.Point{X: 30, Y: 13},
-				Links: []string{"legal", "archivo"}, Breach: BreachGates,
+				Links: []string{"legal", "archivo"}, Breach: BreachRoute,
 				Files: []File{
 					{Name: "auditoria.conf", Body: []string{
 						"vigila: prensa, legal, archivo, presidencia",

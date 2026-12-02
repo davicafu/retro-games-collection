@@ -193,7 +193,7 @@ func TestGateTruthTables(t *testing.T) {
 
 func TestEveryBreachRunsOutOfTime(t *testing.T) {
 	rng := rand.New(rand.NewSource(1))
-	for _, b := range []Breach{newICE(rng, easy), newSync(rng, easy), newGates(rng, easy)} {
+	for _, b := range []Breach{newICE(rng, easy), newSync(rng, easy), newGates(rng, easy), newSweep(rng, easy), newRoute(rng, easy)} {
 		if ice, ok := b.(*ice); ok {
 			ice.sentries = nil
 		}
@@ -227,15 +227,19 @@ func TestEveryLevelMakesTheBreachesHarder(t *testing.T) {
 		// Never easier in anything...
 		if b.ICEWalls < a.ICEWalls || b.Sentries < a.Sentries || b.SentryTicks > a.SentryTicks || b.ICETicks > a.ICETicks ||
 			b.SyncWindow > a.SyncWindow || b.SyncHits < a.SyncHits || b.SyncTicks > a.SyncTicks || b.SyncTimeTicks > a.SyncTimeTicks ||
-			b.Switches < a.Switches || b.GatesTicks > a.GatesTicks || b.BreachTrace < a.BreachTrace || b.WatchTicks > a.WatchTicks {
+			b.Switches < a.Switches || b.GatesTicks > a.GatesTicks || b.BreachTrace < a.BreachTrace || b.WatchTicks > a.WatchTicks ||
+			b.SweepTraps < a.SweepTraps || b.SweepTicks > a.SweepTicks ||
+			b.RouteDelay > a.RouteDelay || b.RouteFlow > a.RouteFlow || b.RouteDecoys < a.RouteDecoys {
 			t.Fatalf("level %d is easier than level %d somewhere: %+v vs %+v", i+1, i, b, a)
 		}
 		// ...and harder in every kind of breach.
 		ice := b.ICEWalls > a.ICEWalls || b.Sentries > a.Sentries || b.SentryTicks < a.SentryTicks || b.ICETicks < a.ICETicks
 		sync := b.SyncWindow < a.SyncWindow || b.SyncHits > a.SyncHits || b.SyncTicks < a.SyncTicks || b.SyncTimeTicks < a.SyncTimeTicks
 		gates := b.Switches > a.Switches || b.GatesTicks < a.GatesTicks
-		if !ice || !sync || !gates {
-			t.Fatalf("level %d must be harder than level %d in every breach: ice %v sync %v gates %v", i+1, i, ice, sync, gates)
+		sweep := b.SweepTraps > a.SweepTraps || b.SweepTicks < a.SweepTicks
+		route := b.RouteDelay < a.RouteDelay || b.RouteFlow < a.RouteFlow || b.RouteDecoys > a.RouteDecoys
+		if !ice || !sync || !gates || !sweep || !route {
+			t.Fatalf("level %d must be harder than level %d in every breach: ice %v sync %v gates %v sweep %v route %v", i+1, i, ice, sync, gates, sweep, route)
 		}
 	}
 }
@@ -276,6 +280,15 @@ func TestBreachesFollowTheirLevelsDifficulty(t *testing.T) {
 		}
 		if _, ok := solveGates(g); !ok || g.Solved() {
 			t.Fatalf("level %d gates must start unsolved with a solution", lvl+1)
+		}
+		sw := newSweep(rng, d)
+		sw.Step(Input{Act: true})
+		if len(sw.trap) != d.SweepTraps || sw.TicksLeft() != d.SweepTicks-1 {
+			t.Fatalf("level %d sweep: %d traps %d ticks", lvl+1, len(sw.trap), sw.TicksLeft())
+		}
+		r := newRoute(rng, d)
+		if r.Waiting() != d.RouteDelay || r.flow != d.RouteFlow {
+			t.Fatalf("level %d route: delay %d flow %d", lvl+1, r.Waiting(), r.flow)
 		}
 	}
 }
@@ -341,5 +354,171 @@ func TestSentriesNeverStepIntoWallsOrOffTheGrid(t *testing.T) {
 	}
 	if b.Sentries()[1] != pt(18, 0) {
 		t.Fatalf("the sentry must step toward the intruder, at %v", b.Sentries()[1])
+	}
+}
+
+func TestSweepTheFirstUncoverIsSafeAndOpensAPatch(t *testing.T) {
+	for seed := int64(1); seed <= 30; seed++ {
+		b := newSweep(rand.New(rand.NewSource(seed)), difficulties[len(difficulties)-1])
+		b.Step(Input{Act: true})
+		if b.Outcome() == Lost || !b.Open(b.Cursor()) || b.Count(b.Cursor()) != 0 || len(b.open) < 9 {
+			t.Fatalf("seed %d: the first uncover must open a patch around the cursor, opened %d", seed, len(b.open))
+		}
+		if len(b.trap) != b.traps {
+			t.Fatalf("seed %d: %d traps laid, want %d", seed, len(b.trap), b.traps)
+		}
+	}
+}
+
+func TestSweepCountsTheTrapsAroundACellDiagonalsIncluded(t *testing.T) {
+	b := newSweep(rand.New(rand.NewSource(1)), easy)
+	b.trap = map[grid.Point]bool{pt(0, 0): true, pt(2, 2): true, pt(1, 0): true, pt(3, 1): true}
+	if got := b.Count(pt(1, 1)); got != 3 {
+		t.Fatalf("Count(1,1) = %d, want 3", got)
+	}
+	if got := b.Count(pt(5, 5)); got != 0 {
+		t.Fatalf("Count(5,5) = %d, want 0", got)
+	}
+}
+
+func TestSweepTouchingATrapLoses(t *testing.T) {
+	b := newSweep(rand.New(rand.NewSource(1)), easy)
+	b.Step(Input{Act: true})
+	for p := range b.trap {
+		b.cursor = p
+		break
+	}
+	b.Step(Input{Act: true})
+	if p, ok := b.Tripped(); b.Outcome() != Lost || !ok || p != b.Cursor() {
+		t.Fatalf("outcome %v tripped %v %v at cursor %v", b.Outcome(), p, ok, b.Cursor())
+	}
+}
+
+func TestSweepUncoveringEveryCleanCellWins(t *testing.T) {
+	b := newSweep(rand.New(rand.NewSource(1)), easy)
+	b.Step(Input{Act: true})
+	for y := 0; y < SweepHeight; y++ {
+		for x := 0; x < SweepWidth; x++ {
+			if p := pt(x, y); !b.trap[p] && b.Outcome() == Running {
+				b.cursor = p
+				b.Step(Input{Act: true})
+			}
+		}
+	}
+	if b.Outcome() != Won || len(b.open) != SweepWidth*SweepHeight-b.traps {
+		t.Fatalf("outcome %v with %d cells open", b.Outcome(), len(b.open))
+	}
+}
+
+func TestSweepTheCursorStaysOnTheGrid(t *testing.T) {
+	b := newSweep(rand.New(rand.NewSource(1)), easy)
+	holdMove(b, left, 2*SweepWidth)
+	holdMove(b, up, 2*SweepHeight)
+	if b.Cursor() != pt(0, 0) {
+		t.Fatalf("cursor %v, want (0,0)", b.Cursor())
+	}
+}
+
+func TestRouteTheDataLeavesAfterTheDelayAndIsLostOnAnEmptyCell(t *testing.T) {
+	b := newRoute(rand.New(rand.NewSource(1)), easy)
+	for i := 0; i < easy.RouteDelay; i++ {
+		b.Step(Input{})
+	}
+	if b.Outcome() != Running {
+		t.Fatalf("outcome %v before the data left", b.Outcome())
+	}
+	b.Step(Input{})
+	if b.Outcome() != Lost {
+		t.Fatalf("data leaving into an empty cell: outcome %v", b.Outcome())
+	}
+}
+
+// layRow lays cables along the port's row.
+func layRow(b *route, cables ...Cable) {
+	for x, c := range cables {
+		b.cells[routeIn.Y][x] = c
+	}
+}
+
+func TestRouteTheDataReachingThePortWins(t *testing.T) {
+	b := newRoute(rand.New(rand.NewSource(1)), easy)
+	layRow(b, slices.Repeat([]Cable{CableH}, RouteWidth)...)
+	ticks := 0
+	for ; b.Outcome() == Running && ticks < b.TicksLeft()+1; ticks++ {
+		b.Step(Input{})
+	}
+	if want := easy.RouteDelay + 1 + RouteWidth*easy.RouteFlow; b.Outcome() != Won || ticks != want {
+		t.Fatalf("outcome %v after %d ticks, want won after %d", b.Outcome(), ticks, want)
+	}
+}
+
+func TestRouteTheDataIsLostWhereTheCablesDoNotMeet(t *testing.T) {
+	for name, row := range map[string][]Cable{
+		"a cable it cannot enter": {CableH, CableH, CableV},
+		"a cable leading nowhere": {CableH, CableNE},
+		"off the grid":            {CableH, CableSW},
+	} {
+		b := newRoute(rand.New(rand.NewSource(1)), easy)
+		layRow(b, row...)
+		if name == "off the grid" {
+			b.cells[routeIn.Y+1][0], b.cells[routeIn.Y+2][0] = CableV, CableV
+		}
+		for i := 0; i < b.TicksLeft() && b.Outcome() == Running; i++ {
+			b.Step(Input{})
+		}
+		if b.Outcome() != Lost {
+			t.Fatalf("%s: outcome %v", name, b.Outcome())
+		}
+	}
+}
+
+func TestRouteLaysTheCurrentCableAndDealsTheNext(t *testing.T) {
+	b := newRoute(rand.New(rand.NewSource(1)), easy)
+	next := b.Next()
+	b.Step(Input{Move: right, Act: true})
+	if b.At(pt(1, routeIn.Y)) != next[0] || !slices.Equal(b.Next()[:RouteNext], next[1:]) {
+		t.Fatalf("laid %v, next %v; want %v laid and the queue moved on from %v", b.At(pt(1, routeIn.Y)), b.Next(), next[0], next)
+	}
+}
+
+func TestRouteAWetCellCannotBeLaidOver(t *testing.T) {
+	b := newRoute(rand.New(rand.NewSource(1)), easy)
+	layRow(b, CableH)
+	for i := 0; i <= easy.RouteDelay; i++ {
+		b.Step(Input{})
+	}
+	next := b.Next()
+	b.Step(Input{Act: true})
+	if !b.Wet(routeIn) || b.At(routeIn) != CableH || !slices.Equal(b.Next(), next) {
+		t.Fatalf("laid over the wet source cell: %v, queue %v", b.At(routeIn), b.Next())
+	}
+}
+
+func TestRouteTheDealStartsWithAWayThrough(t *testing.T) {
+	for lvl, d := range difficulties {
+		b := newRoute(rand.New(rand.NewSource(int64(lvl+1))), d)
+		need := wayCables(b)
+		if len(b.queue) < len(need)+d.RouteDecoys {
+			t.Fatalf("level %d: dealt %d cables for a way of %d and %d strays", lvl+1, len(b.queue), len(need), d.RouteDecoys)
+		}
+		// The way's cables come in order, strays among them.
+		i := 0
+		for _, c := range b.queue {
+			if i < len(need) && c == need[i] {
+				i++
+			}
+		}
+		if i != len(need) {
+			t.Fatalf("level %d: the deal %v does not hold the way %v in order", lvl+1, b.queue, need)
+		}
+		for _, p := range b.way {
+			b.cells[p.Y][p.X] = need[slices.Index(b.way, p)]
+		}
+		for j := 0; j < b.left && b.Outcome() == Running; j++ {
+			b.Step(Input{})
+		}
+		if b.Outcome() != Won {
+			t.Fatalf("level %d: the dealt way must reach the port, outcome %v", lvl+1, b.Outcome())
+		}
 	}
 }

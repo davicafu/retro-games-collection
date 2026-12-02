@@ -225,7 +225,72 @@ func drawBreach(put putFunc, b Breach) {
 			put(x, 10, "sale "+bit(out[i]), match)
 			put(x, 11, "pide "+bit(want[i]), colorSuccess)
 		}
+	case *sweep:
+		header("SWEEP", "destapa el nodo sin pisar una trampa", "[flechas] moverte  [espacio] destapar")
+		x0, y0 := (Cols-3*SweepWidth)/2, 5
+		tripped, lost := b.Tripped()
+		for y := 0; y < SweepHeight; y++ {
+			for x := 0; x < SweepWidth; x++ {
+				p := grid.Point{X: x, Y: y}
+				sprite, color := "▒", colorLink
+				switch {
+				case lost && b.Trap(p):
+					sprite, color = "✱", colorError
+				case b.Open(p) && b.Count(p) == 0:
+					sprite, color = "·", colorLink
+				case b.Open(p):
+					sprite, color = fmt.Sprint(b.Count(p)), colorSuccess
+				}
+				if p == b.Cursor() && p != tripped {
+					sprite, color = "["+sprite+"]", colorSelected
+				} else {
+					sprite = " " + sprite + " "
+				}
+				put(x0+3*x, y0+y, sprite, color)
+			}
+		}
+		put(x0, y0+SweepHeight+1, "cada número: trampas que lo tocan, también en diagonal", colorCommand)
+	case *route:
+		header("ROUTE", "lleva el cable hasta [] antes que el dato", "[flechas] moverte  [espacio] colocar")
+		x0, y0 := (Cols-3*RouteWidth)/2, 4
+		front, flowing := b.Front()
+		for y := 0; y < RouteHeight; y++ {
+			for x := 0; x < RouteWidth; x++ {
+				p := grid.Point{X: x, Y: y}
+				sprite, color := cableSprites[b.At(p)], colorCommand
+				switch {
+				case b.Wet(p):
+					color = colorOwned
+				case p == b.Cursor():
+					sprite, color = cableSprites[b.Next()[0]], colorSelected
+				case b.At(p) == NoCable:
+					color = colorLink
+				}
+				if flowing && p == front {
+					color = colorSuccess
+				}
+				put(x0+3*x, y0+y, sprite, color)
+			}
+		}
+		put(x0-3, y0+routeIn.Y, "══►", colorOwned)
+		put(x0+3*RouteWidth, y0+routeIn.Y, spritePort, colorOwned)
+		next := "cable " + cableSprites[b.Next()[0]] + "   luego"
+		for _, c := range b.Next()[1:] {
+			next += " " + cableSprites[c]
+		}
+		put(x0, y0+RouteHeight+1, next, colorCommand)
+		data := "dato: fluyendo"
+		if !flowing {
+			data = fmt.Sprintf("dato: sale en %ds", (b.Waiting()+59)/60)
+		}
+		put(x0, y0+RouteHeight+2, data, colorSuccess)
 	}
+}
+
+// cableSprites draw route cells three characters wide.
+var cableSprites = [...]string{
+	NoCable: " · ", CableH: "═══", CableV: " ║ ",
+	CableNE: " ╚═", CableNW: "═╝ ", CableSE: " ╔═", CableSW: "═╗ ",
 }
 
 func bit(b bool) string {

@@ -122,6 +122,8 @@ A protected machine opens with a short arcade breach:
 - **ICE**: reach the port `[]` through a maze before a sentry catches you.
 - **SYNC**: lock a moving signal inside a window, several times, with few misses.
 - **GATES**: set the input switches so every logic gate outputs what the core asks for.
+- **SWEEP**: uncover every clean cell of the node without touching a trap; each number counts the traps around it, as in Scan.
+- **ROUTE**: lay the queued cables from the source to the port `[]` before the data, released after a countdown, runs off their end, as in Route.
 
 Every breach has a time limit, and each level makes them harder.
 
@@ -241,6 +243,11 @@ go run . play hack
 
 Game names are case-insensitive. An unknown name opens the launcher menu.
 
+While playing, `?` (or `H`) opens the game's help. Pressing it again switches
+the help between English and Spanish, and any other key closes it. The help
+opens in the last language chosen until the program ends. Hack lists its
+commands with its own `help` command instead.
+
 ---
 
 ## High scores and saved runs
@@ -267,8 +274,11 @@ records last only for the session.
 
 The games also compile to WebAssembly and run in a browser, with the
 keyboard or, on a phone, the fingers: a d-pad and each game's buttons, ABC
-for the phone's keyboard (Hack and high-score names), a tap on the board to
-aim in Patch or move the cursor in Threads, and swipes to turn. Games up to
+for the phone's keyboard (Hack and high-score names), swipes to turn, and
+taps on the board: to aim in Patch and Burst, to move the cursor in Threads
+and Firewall, to act on the tapped cell in Scan (its Flag button switches
+taps to flagging), Swap and Route, and to step to a neighbouring cell in
+Root. The `?` button opens the help and switches its language. Games up to
 50 columns wide play upright; wider ones (Debris, Rack, Fork, Patch,
 Threads, Hack) ask to turn the phone sideways. High scores and Hack's saved
 run are kept in the browser's `localStorage` (in a private window, until the
