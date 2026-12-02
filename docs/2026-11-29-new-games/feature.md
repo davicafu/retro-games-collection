@@ -40,7 +40,7 @@ Branch: `feat/tui-v2` · Delivery: `ask-on-risk`, one commit per game, nothing p
 | T9 | S1–S4, S13 | delegated (parallel units) | done | `internal/games/burst`: 10-wide hex grid, wall bounces, pops of 3+, falling packets, next colour from the board, ceiling every few shots, tap aims and fires. RED as a compile failure, then a mutation check: 13 rules broken one at a time, each caught. Viability: autopilot clears level 1 in 30/30 seeds. Width 41, glides left/right. pty 80×24: "[?] help", fire. |
 | T10 | S5 for T6–T9 | inline (parent) | pending | |
 | T11 | S1–S4, S14 | delegated (parallel units: two new packages) | in progress | |
-| T12 | S1–S4, S15 | delegated (parallel units) | in progress | |
+| T12 | S1–S4, S15 | delegated (parallel units) | done | `internal/games/root`: 10 generated levels of rooms and L-shaped corridors, turn-based bump combat, field of view radius 6 with remembered cells in blue, monsters that wake on sight and chase, patch kits on E, stairs, permadeath, win at root. RED: 16 rule tests and 11 render/module tests failed against stubs; mutation check of 5 constants. Every level connects (200 seeds × 10 levels). Viability: autopilot reaches level 3 in 29/30 seeds (none reached root over 100 seeds). Width 42. pty 80×24: "[?] help", "[e] patch", HP. |
 | T13 | S5 for T8, T11, T12 | inline (parent) | pending | |
 
 Risk: none of items 1–5 for new packages; item 3 only if the catalog entries change existing ones. Routing: one package per game, so the writers share no file; the parent owns the catalog, README and git.

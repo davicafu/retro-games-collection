@@ -83,6 +83,7 @@ Actual gameplay runtime and loops must remain framework-independent.
 |    21 | Tron-inspired (Trace)              | Rivals that hunt and leave walls, two players  |
 |    22 | Qix-inspired (Partition)           | Claiming areas by drawing lines, flood fills   |
 |    23 | Puzzle Bobble-inspired (Burst)     | Aimed bank shots, hex grid, matching clusters  |
+|    24 | Roguelike (Root)                   | Procedural dungeons, turns, field of view      |
 
 ---
 
@@ -232,6 +233,7 @@ go run . play ping
 go run . play trace
 go run . play partition
 go run . play burst
+go run . play root
 go run . play hack
 ```
 

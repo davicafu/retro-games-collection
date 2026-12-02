@@ -28,6 +28,7 @@ import (
 	"github.com/davidbarreiro/cli-games-collection/internal/games/patch"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/ping"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/rack"
+	"github.com/davidbarreiro/cli-games-collection/internal/games/root"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/route"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/runner"
 	"github.com/davidbarreiro/cli-games-collection/internal/games/scan"
@@ -112,6 +113,7 @@ func Games() []Game {
 		{Name: "Trace", Like: "Tron", Description: "Outlast the daemons' light trails", Controls: "[arrows/WASD] turn  [1/2] players", Buttons: []Button{help}, Width: 42, Start: runTraceGame},
 		{Name: "Partition", Like: "Qix", Description: "Claim the disk, dodge the scanners", Controls: "[arrows/WASD] move/draw", Glides: []input.Action{input.ActionLeft, input.ActionRight, input.ActionUp, input.ActionDown}, Buttons: []Button{help}, Width: 42, Start: runPartitionGame},
 		{Name: "Burst", Like: "Puzzle Bobble", Description: "Pop the packet cluster", Controls: "[←→/AD] aim  [↑/W/space] fire", Glides: sides, Buttons: []Button{fire("Fire"), help}, Width: 41, Start: runBurstGame},
+		{Name: "Root", Like: "Rogue", Description: "Descend the directory tree to root", Controls: "[arrows/WASD] move/attack  [.] wait  [e] patch", Buttons: []Button{{"Wait", "."}, {"Patch", "e"}, help}, Width: 42, Start: runRootGame},
 		{Name: "Hack", Description: "Crack the network, read its secret", Controls: "[enter] run  [↑↓] history  [arrows/space] breach", Typing: true, Saved: true, Width: 74, Start: runHackGame},
 	}
 }
@@ -326,5 +328,14 @@ func runPartitionGame(ctx context.Context, provider input.Provider, screen rende
 
 	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 	module := partition.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
+	return module.Run(ctx)
+}
+
+func runRootGame(ctx context.Context, provider input.Provider, screen render.Screen, l Launch) error {
+	ticker := clock.NewTicker(root.TickPeriod)
+	defer ticker.Stop()
+
+	rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+	module := root.NewModule(ticker, screen, provider, rng).WithBoard(l.Board)
 	return module.Run(ctx)
 }
