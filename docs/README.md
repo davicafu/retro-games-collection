@@ -41,6 +41,10 @@ One folder per feature, named `YYYY-MM-DD-<feature>`. This is the single home fo
 | 2026-11-28 | [fork](2026-11-28-fork/) | feature doc: specs, tasks, evidence, log |
 | 2026-11-28 | [patch](2026-11-28-patch/) | feature doc: specs, tasks, evidence, log |
 | 2026-11-28 | [threads](2026-11-28-threads/) | feature doc: specs, tasks, evidence, log |
+| 2026-11-28 | [touch](2026-11-28-touch/) | feature doc: touch controls for the web app |
+| 2026-11-28 | [tui-v2](2026-11-28-tui-v2/) | feature doc: Bubble Tea v2 shell, held keys from key releases |
+| 2026-11-29 | [new-games](2026-11-29-new-games/) | feature doc: ten new games (Merge to Root) |
+| 2026-12-02 | [feedback](2026-12-02-feedback/) | feature doc: feedback round (Ping ball, help in two languages, launcher, favicon, Hack breaches) |
 
 ## Historical notes
 
