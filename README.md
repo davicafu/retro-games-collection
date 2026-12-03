@@ -298,7 +298,10 @@ go run ./cmd/webserve      # serves it at http://127.0.0.1:8080
 
 Open <http://127.0.0.1:8080>. `webserve` listens on this machine only
 (`-addr` changes it, `-dir` serves another folder) and disables caching, so
-a rebuild shows on reload. The first screen asks for a style: Retro
+a rebuild shows on reload. The page is installable as an app (a manifest
+and icons made from `favicon.svg`) when served over HTTPS or from
+`localhost`; Chrome refuses to install it from a plain `http://` LAN address.
+The first screen asks for a style: Retro
 (phosphor glow and scanlines), Cyberpunk (neon, glitches and a night grid)
 or Modern (chunky toy blocks in bright colours, following the system's light
 or dark mode). The choice only
