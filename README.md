@@ -274,13 +274,17 @@ records last only for the session.
 
 The games also compile to WebAssembly and run in a browser, with the
 keyboard or, on a phone, the fingers: a d-pad and each game's buttons, ABC
-for the phone's keyboard (Hack and high-score names), swipes to turn, and
+for the phone's keyboard (Hack and high-score names; Enter closes it),
+swipes to turn, and
 taps on the board: to aim in Patch and Burst, to move the cursor in Threads
 and Firewall, to act on the tapped cell in Scan (its Flag button switches
 taps to flagging), Swap and Route, and to step to a neighbouring cell in
-Root. The `?` button opens the help and switches its language. Games up to
+Root. The `?` button opens the help and switches its language,
+also from the pause menu and Game Over. Games up to
 50 columns wide play upright; wider ones (Debris, Rack, Fork, Patch,
-Threads, Hack) ask to turn the phone sideways. High scores and Hack's saved
+Threads, Hack) ask to turn the phone sideways. On a phone the page shows
+only the cells a game draws on, as large as the screen allows: the board
+while playing, the menu or help while one is open. High scores and Hack's saved
 run are kept in the browser's `localStorage` (in a private window, until the
 page reloads). In Hack, where `q` is a letter, `ctrl+c` leaves the game as
 in the terminal. The plan is in

@@ -96,20 +96,22 @@ function gridFor(stage, game) {
   return { cols: Math.max(44, game.width + 2), rows: 26 };
 }
 
+// fit sizes the font so the cells on view fill the stage.
 function fit() {
   const stage = $(".stage");
+  const { view } = grid;
   ctx.font = `${look.weight} 100px ${look.font}`;
   const ratio = ctx.measureText("M").width / 100;
   const size = Math.max(6, Math.floor(Math.min(
-    stage.clientWidth / (grid.cols * ratio),
-    stage.clientHeight / (grid.rows * LINE),
+    stage.clientWidth / (view.cols * ratio),
+    stage.clientHeight / (view.rows * LINE),
   )));
   grid.size = size;
   look.widths.clear();
   grid.cw = size * ratio;
   grid.ch = Math.round(size * LINE);
-  const w = Math.ceil(grid.cols * grid.cw);
-  const h = grid.rows * grid.ch;
+  const w = Math.ceil(view.cols * grid.cw);
+  const h = view.rows * grid.ch;
   const dpr = window.devicePixelRatio || 1;
   for (const canvas of [board, glow]) {
     canvas.width = Math.round(w * dpr);
@@ -348,9 +350,12 @@ function drawAt(char, color, x, y, scale = 1, clip = null) {
 // render draws the frame on screen, each travelling piece at its place for
 // now, and keeps drawing while any is on its way.
 function render(now = performance.now()) {
-  const { cols, cw, ch, dpr } = grid;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.clearRect(0, 0, grid.w, grid.h);
+  const { cols, cw, ch, dpr, view } = grid;
+  // Shifted by whole device pixels to the view, so snapped edges stay crisp.
+  const ox = Math.round(view.x * cw * dpr);
+  const oy = Math.round(view.y * ch * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, -ox, -oy);
+  ctx.clearRect(ox / dpr, oy / dpr, grid.w, grid.h);
   ctx.font = `${look.weight} ${grid.size}px ${look.font}`;
   ctx.textBaseline = "top";
   drawAt.color = -1;
@@ -389,6 +394,11 @@ function render(now = performance.now()) {
 // render draws it on the way.
 function present(text, colors) {
   const next = Motion.frame(text, colors, grid.cols, grid.rows);
+  const view = coarse.matches ? View.around(grid.view, next.chars, grid.cols, grid.rows) : grid.view;
+  if (view !== grid.view) {
+    grid.view = view;
+    fit();
+  }
   if (calm.matches) track.reset();
   track.update(next, grid.cols, performance.now());
   render();
@@ -419,6 +429,8 @@ function play(game) {
   show("play");
   status.textContent = "";
   grid = gridFor($(".stage"), game);
+  // The whole grid; on a phone each frame then narrows it to its cells.
+  grid.view = { x: 0, y: 0, cols: grid.cols, rows: grid.rows };
   fit();
   setPlaying(true);
   const error = window.retroStart(game.key, grid.cols, grid.rows, present, ended);
@@ -657,7 +669,9 @@ const stage = $(".stage");
 let boardPointer = null;
 
 stage.addEventListener("pointerdown", (event) => {
-  if (playing) boardPointer = { id: event.pointerId, x: event.clientX, y: event.clientY, swiped: false };
+  if (!playing) return;
+  // A second finger is a pinch: the board then sends nothing for either.
+  boardPointer = boardPointer ? null : { id: event.pointerId, x: event.clientX, y: event.clientY, swiped: false };
 });
 stage.addEventListener("pointermove", (event) => {
   if (!playing || event.pointerId !== boardPointer?.id) return;
@@ -670,13 +684,13 @@ stage.addEventListener("pointercancel", () => {
   boardPointer = null;
 });
 stage.addEventListener("pointerup", (event) => {
-  if (!playing || event.pointerId !== boardPointer?.id) return;
+  if (event.pointerId !== boardPointer?.id) return;
   const { swiped } = boardPointer;
   boardPointer = null;
-  if (swiped) return;
+  if (!playing || swiped) return;
   const r = board.getBoundingClientRect();
-  const col = Math.floor((event.clientX - r.left) / grid.cw);
-  const row = Math.floor((event.clientY - r.top) / grid.ch);
+  const col = grid.view.x + Math.floor((event.clientX - r.left) / grid.cw);
+  const row = grid.view.y + Math.floor((event.clientY - r.top) / grid.ch);
   if (col >= 0 && row >= 0 && col < grid.cols && row < grid.rows) window.retroTap(col, row);
 });
 
@@ -691,6 +705,7 @@ function buildButtons(game) {
   keyboard.className = game.typing ? "" : "small";
   keyboard.tabIndex = -1;
   keyboard.setAttribute("aria-label", "Keyboard");
+  keyboard.dataset.tap = "click";
   // The phone opens its keyboard only for a focus inside a tap.
   keyboard.addEventListener("click", () => {
     if (document.activeElement === typeBox) typeBox.blur();
@@ -719,6 +734,26 @@ function buildButtons(game) {
   }
 }
 
+// iPhones (Safari and Chrome, both WebKit) zoom on a quick double tap even
+// where touch-action is none, and a cancelled pointerdown does not stop it;
+// a cancelled touchstart does. The pad and the board work on pointer events,
+// which still arrive. The pad cancels every touch: two thumbs on it would
+// otherwise pinch-zoom mid-game. The keyboard button keeps its touches: its
+// click is the tap the phone needs to open its keyboard. The board cancels
+// only a one-finger touch that follows another quickly, the double tap, so
+// two fingers still pinch-zoom it.
+const DOUBLE_TAP = 350; // ms within which a second tap zooms
+$("#pad").addEventListener("touchstart", (event) => {
+  if (!event.target.closest("[data-tap=click]")) event.preventDefault();
+}, { passive: false });
+let boardTouchEnd = -Infinity;
+stage.addEventListener("touchstart", (event) => {
+  if (event.touches.length === 1 && event.timeStamp - boardTouchEnd < DOUBLE_TAP) event.preventDefault();
+}, { passive: false });
+stage.addEventListener("touchend", (event) => {
+  boardTouchEnd = event.timeStamp;
+});
+
 // The phone's keyboard types into typeBox, which is kept holding one space:
 // whatever comes after it is sent letter by letter, and losing it is a
 // backspace (a phone's keyboard does not send keys for those).
@@ -743,6 +778,7 @@ typeBox.addEventListener("keydown", (event) => {
   if (event.key === "Enter") {
     event.preventDefault();
     window.retroKey("Enter");
+    typeBox.blur(); // Enter ends the typing: the phone's keyboard closes
   }
 });
 

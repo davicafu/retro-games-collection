@@ -91,7 +91,7 @@
 html, body { margin: 0; height: 100%; }
 
 /* A quick second tap is a game input, never a zoom: double-tap zoom is off
-   everywhere, pinching still works outside the board and the pad. */
+   everywhere, pinching still works everywhere but the pad. */
 html { background: var(--bg); touch-action: manipulation; }
 
 body {
@@ -423,8 +423,13 @@ body.touch .hint { display: none; }
 }
 
 /* Upright, the board sits right above the pad, near the thumbs; fingers on
-   it tap and swipe instead of scrolling. */
-body.touch .stage { align-items: flex-end; touch-action: none; }
+   it tap and swipe instead of scrolling, and two fingers pinch-zoom it. */
+body.touch .stage { align-items: flex-end; touch-action: pinch-zoom; }
+
+/* Playing on a phone, the board takes all but a thin edge of the screen. */
+body.touch.playing main {
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left));
+}
 
 /* Sideways, the d-pad and the buttons flank the board. */
 @media (orientation: landscape) {
@@ -445,7 +450,6 @@ body.touch .stage { align-items: flex-end; touch-action: none; }
     max-height: 100%;
     max-width: 150px;
   }
-  body.touch.playing main { padding: 8px max(8px, env(safe-area-inset-right)) 8px max(8px, env(safe-area-inset-left)); }
 }
 
 /* A wide game held upright asks to be turned. */
