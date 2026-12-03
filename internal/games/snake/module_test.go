@@ -71,7 +71,7 @@ func TestSession_QuitDoesNotMoveOnQuitTick(t *testing.T) {
 
 func TestModule_RunRendersAndQuitsGracefully(t *testing.T) {
 	manual := clock.NewManual()
-	screen := tcellscreen.NewSimulationScreenForTest(14, 16)
+	screen := tcellscreen.NewSimulationScreenForTest(26, 16)
 	provider := &scriptedProvider{frames: []input.FrameInput{{Actions: []input.Action{input.ActionDown}}, {}, {Actions: []input.Action{input.ActionQuit}}}}
 	module := NewModule(manual, screen, provider, nil)
 
@@ -86,11 +86,11 @@ func TestModule_RunRendersAndQuitsGracefully(t *testing.T) {
 	}
 
 	snapshot := screen.Snapshot()
-	if got := snapshot[6][2]; got != '█' {
+	if got := snapshot[6][3]; got != '█' {
 		t.Fatalf("expected snake head rendered at projected playfield cell (2,5), got %q", got)
 	}
 
-	if got := snapshot[4][5]; got != '•' {
+	if got := snapshot[4][9]; got != '•' {
 		t.Fatalf("expected food rendered at projected playfield cell (5,3), got %q", got)
 	}
 
@@ -101,7 +101,7 @@ func TestModule_RunRendersAndQuitsGracefully(t *testing.T) {
 
 func TestModule_RunContinuesAfterFirstFoodPickup(t *testing.T) {
 	manual := clock.NewManual()
-	screen := tcellscreen.NewSimulationScreenForTest(14, 16)
+	screen := tcellscreen.NewSimulationScreenForTest(26, 16)
 	provider := &scriptedProvider{frames: []input.FrameInput{{Actions: []input.Action{input.ActionRight}}, {}, {}, {}, {Actions: []input.Action{input.ActionQuit}}}}
 	module := NewModule(manual, screen, provider, nil)
 
@@ -119,8 +119,8 @@ func TestModule_RunContinuesAfterFirstFoodPickup(t *testing.T) {
 	}
 
 	snapshot := screen.Snapshot()
-	if snapshot[4][6] != '█' {
-		t.Fatalf("expected snake to advance one more tick after first pickup, got %q at logical (5,1)", snapshot[4][6])
+	if snapshot[4][11] != '█' {
+		t.Fatalf("expected snake to advance one more tick after first pickup, got %q at logical (5,1)", snapshot[4][11])
 	}
 }
 
@@ -188,7 +188,7 @@ func TestSession_GameOverMenuExitsGame(t *testing.T) {
 
 func TestModule_RunUsesInjectedSelectorForRespawnPath(t *testing.T) {
 	manual := clock.NewManual()
-	screen := tcellscreen.NewSimulationScreenForTest(14, 16)
+	screen := tcellscreen.NewSimulationScreenForTest(26, 16)
 	provider := &scriptedProvider{frames: []input.FrameInput{{Actions: []input.Action{input.ActionRight}}, {}, {}, {Actions: []input.Action{input.ActionQuit}}}}
 	module := NewModule(manual, screen, provider, NewSequenceSelector([]int{5}))
 
@@ -204,7 +204,7 @@ func TestModule_RunUsesInjectedSelectorForRespawnPath(t *testing.T) {
 	}
 
 	snapshot := screen.Snapshot()
-	if got := snapshot[3][6]; got != '•' {
+	if got := snapshot[3][11]; got != '•' {
 		t.Fatalf("expected respawned food selected via factory at logical (5,0), got %q", got)
 	}
 

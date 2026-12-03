@@ -136,6 +136,25 @@ test("a snake turning grows at its head and shrinks at its tail", () => {
   assert.equal(p.shrinks.length, 1);
 });
 
+test("a two-character cell grows out of the body whole", () => {
+  // The head moves right a cell: both its characters slide out of the body.
+  const a = grid(["██      ", "██████  "]);
+  const b = grid(["        ", "████████"]);
+  const p = Motion.plan(a.frame, b.frame, a.cols);
+  const body = 8 + 5;
+  assert.deepEqual(p.grows.filter((g) => g.at >= 8).map(({ at, from }) => [at, from]), [[14, body], [15, body]]);
+  assert.equal(p.enters.length, 0);
+});
+
+test("a two-character cell shrinks into the body whole", () => {
+  // The tail leaves a cell to the left: both its characters slide into the body.
+  const a = grid(["████████", "        "]);
+  const b = grid(["  ██████", "      ██"]);
+  const p = Motion.plan(a.frame, b.frame, a.cols);
+  assert.deepEqual(p.shrinks.map(({ at, to }) => [at, to]).sort((x, y) => x[0] - y[0]), [[0, 2], [1, 2]]);
+  assert.equal(p.leaves.length, 0);
+});
+
 test("text changes in place", () => {
   const a = grid(["Score: 1  "]);
   const b = grid([" Score: 2 "]);

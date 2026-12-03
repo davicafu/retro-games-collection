@@ -14,9 +14,10 @@
 //
 //   moves   a piece left one cell and reached another within REACH: it glides;
 //   grows   a piece appeared next to an unchanged piece like it (a snake's
-//           head, the front of a block): it slides out of that neighbour;
-//   shrinks a piece left from next to an unchanged piece like it (a snake's
-//           tail): it slides into that neighbour;
+//           head, the front of a block), or past one like it that appeared
+//           too (a head two characters wide): it slides out of that piece;
+//   shrinks a piece left from next to one (a snake's tail), or past one
+//           like it that left too: it slides into that piece;
 //   enters  any other new piece scales up from its centre;
 //   leaves  any other vanished piece scales down.
 //
@@ -391,25 +392,36 @@ const Motion = (() => {
       if (was && !textAt(prev, i, cols)) vanished.push(i);
     }
 
-    // A neighbour that holds the same piece in both frames.
-    const unchangedNeighbour = (f, i) => {
+    // The nearest cell in a straight line, within REACH, that holds the same
+    // piece in both frames, past only pieces like it that also changed: a
+    // snake cell drawn two characters wide slides out or in whole.
+    const unchangedNeighbour = (f, i, changed) => {
       const x = i % cols;
-      for (const [dx, j] of [[-1, i - 1], [1, i + 1], [0, i - cols], [0, i + cols]]) {
-        if (x + dx < 0 || x + dx >= cols || j < 0 || j >= f.chars.length) continue;
-        if (same(j) && key(f, j) === key(f, i)) return j;
+      const open = [[-1, 0], [1, 0], [0, -1], [0, 1]]; // a way is closed once blocked
+      for (let n = 1; n <= REACH; n++) {
+        for (let k = 0; k < open.length; k++) {
+          if (!open[k]) continue;
+          const [dx, dy] = open[k];
+          const j = i + n * (dx + dy * cols);
+          const like = x + n * dx >= 0 && x + n * dx < cols && j >= 0 && j < f.chars.length && key(f, j) === key(f, i);
+          if (like && same(j)) return j;
+          if (!like || !changed.has(j)) open[k] = null;
+        }
       }
       return -1;
     };
 
+    const appearedSet = new Set(appeared);
+    const vanishedSet = new Set(vanished);
     const looseIn = [];
     for (const i of appeared) {
-      const from = unchangedNeighbour(next, i);
+      const from = unchangedNeighbour(next, i, appearedSet);
       if (from >= 0) result.grows.push({ at: i, from });
       else looseIn.push(i);
     }
     const looseOut = [];
     for (const i of vanished) {
-      const to = unchangedNeighbour(prev, i);
+      const to = unchangedNeighbour(prev, i, vanishedSet);
       if (to >= 0) result.shrinks.push({ at: i, to });
       else looseOut.push(i);
     }
