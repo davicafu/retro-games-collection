@@ -387,3 +387,41 @@ func TestATapClosesTheHelp(t *testing.T) {
 		t.Fatal("a tap must close the help")
 	}
 }
+
+func TestTheHelpOpensFromThePauseAndClosesBackToIt(t *testing.T) {
+	r := &helpRound{}
+	s := New(func() Round { return r })
+	update(t, s, press(input.ActionPause), press(input.ActionDown), press(input.ActionHelp))
+	if o, ok := s.Overlay(); !ok || o.Title() != "HELP" {
+		t.Fatalf("overlay = %q (open %v), want the help over the pause", o.Title(), ok)
+	}
+	update(t, s, press(input.ActionLeft))
+	o, ok := s.Overlay()
+	if !ok || o.Title() != "PAUSED" || o.SelectedIndex() != 1 {
+		t.Fatalf("overlay = %q (open %v, selected %d), want the pause back on Restart", o.Title(), ok, o.SelectedIndex())
+	}
+	update(t, s, press(input.ActionPause), press())
+	if _, open := s.Overlay(); open || r.updates != 1 {
+		t.Fatalf("open %v, updates %d: the pause must still resume the round", open, r.updates)
+	}
+}
+
+func TestTheHelpOpensFromGameOverAndClosesBackToIt(t *testing.T) {
+	created := 0
+	s := New(func() Round {
+		created++
+		return &helpRound{fakeRound{endOn: 1}}
+	})
+	update(t, s, press(), press(input.ActionHelp))
+	if o, ok := s.Overlay(); !ok || o.Title() != "HELP" {
+		t.Fatalf("overlay = %q (open %v), want the help over Game Over", o.Title(), ok)
+	}
+	update(t, s, press(input.ActionLeft), press())
+	if o, ok := s.Overlay(); !ok || o.Title() != "Game Over" {
+		t.Fatalf("overlay = %q (open %v), want Game Over back", o.Title(), ok)
+	}
+	update(t, s, press(input.ActionSelect))
+	if _, open := s.Overlay(); open || created != 2 {
+		t.Fatalf("open %v, rounds %d: Restart must still start a fresh round", open, created)
+	}
+}

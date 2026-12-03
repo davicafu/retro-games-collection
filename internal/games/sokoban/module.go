@@ -412,8 +412,17 @@ func (m Module) showFinalSummary(ctx context.Context, summary runSummary) error 
 	}
 }
 
-// showHelpOverlay displays the help screen as overlay.
+// showHelpOverlay displays the help screen as overlay, then the level again.
 func (m Module) showHelpOverlay(ctx context.Context, game *Game, levelIdx int, elapsed time.Duration, session *runSession) error {
+	if err := m.waitHelp(ctx); err != nil {
+		return err
+	}
+	m.drawLevel(game, levelIdx, elapsed, session)
+	return m.Screen.Present()
+}
+
+// waitHelp shows the help until a key other than the help key, or a tap.
+func (m Module) waitHelp(ctx context.Context) error {
 	show := func() error {
 		m.Screen.Clear()
 		gameoverlay.Draw(m.Screen, m.buildHelpOverlay())
@@ -445,12 +454,6 @@ func (m Module) showHelpOverlay(ctx context.Context, game *Game, levelIdx int, e
 		if err := sleepWithContext(ctx, 50*time.Millisecond); err != nil {
 			return err
 		}
-	}
-
-	// Redraw game
-	m.drawLevel(game, levelIdx, elapsed, session)
-	if err := m.Screen.Present(); err != nil {
-		return err
 	}
 
 	return nil
@@ -496,6 +499,11 @@ func (m Module) showPauseMenu(ctx context.Context, levelIdx int) (pauseResult, e
 				return m.resolvePauseOverlayResult(model.Apply(gameoverlay.IntentClose), levelIdx), nil
 			case input.ActionQuit:
 				return pauseQuit, nil
+			case input.ActionHelp:
+				// The loop draws the pause menu again once the help closes.
+				if err := m.waitHelp(ctx); err != nil {
+					return pauseContinue, err
+				}
 			}
 		}
 

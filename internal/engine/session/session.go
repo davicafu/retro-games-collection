@@ -115,6 +115,9 @@ type Session struct {
 	paused   bool
 	help     bool // the open overlay is the help
 	quit     bool
+	// under is the pause or end overlay the help opened over; closing the
+	// help shows it again.
+	under *overlay.Model
 
 	board Board
 	// naming asks for the name of a result that entered the table.
@@ -221,12 +224,17 @@ func (s *Session) updateOverlay(frame input.FrameInput) {
 			return
 		}
 		if len(frame.Actions) > 0 || len(frame.Text) > 0 || len(frame.Taps) > 0 {
-			s.closeOverlay()
+			s.closeHelp()
 		}
 		return
 	}
 	for _, a := range frame.Actions {
 		switch a {
+		case input.ActionHelp:
+			if h, ok := s.round.(Helper); ok {
+				s.openHelp(h)
+				return
+			}
 		case input.ActionUp:
 			s.overlay.Apply(overlay.IntentMoveUp)
 		case input.ActionDown:
@@ -295,8 +303,20 @@ func (s *Session) openHelp(h Helper) {
 			m = HelpOverlay(Spanish, es.SpanishHelp())
 		}
 	}
+	if !s.help {
+		s.under = s.overlay
+	}
 	s.overlay = &m
 	s.help = true
+}
+
+// closeHelp goes back to the overlay the help opened over, or to the round.
+func (s *Session) closeHelp() {
+	if s.under == nil {
+		s.closeOverlay()
+		return
+	}
+	s.overlay, s.under, s.help = s.under, nil, false
 }
 
 // helpKeyOnly reports a frame whose only input is the help key.

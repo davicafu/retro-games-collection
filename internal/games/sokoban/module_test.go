@@ -1289,3 +1289,19 @@ func TestDrawLevelUsesTheCommonFrameWithTheHUDAboveIt(t *testing.T) {
 		}
 	}
 }
+
+func TestShowPauseMenuOpensTheHelpAndComesBackToTheMenu(t *testing.T) {
+	module := Module{
+		Screen: render.NewBufferScreen(60, 24),
+		// Down closes the help, so it must not move the menu off Continue.
+		Provider: &scriptedProvider{frames: []input.FrameInput{
+			{Actions: []input.Action{input.ActionHelp}},
+			{Actions: []input.Action{input.ActionDown}},
+			{Actions: []input.Action{input.ActionSelect}},
+		}},
+	}
+
+	if got, err := module.showPauseMenu(context.Background(), 0); err != nil || got != pauseContinue {
+		t.Fatalf("got %v (err %v), want continue: the help opens over the pause and closes back to it", got, err)
+	}
+}
